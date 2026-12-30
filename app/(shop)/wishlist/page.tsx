@@ -1,7 +1,9 @@
-import { bag } from "@/lib/shop/read";
+import { bag, storefront } from "@/lib/shop/read";
 import { Saved } from "@/components/customer/Shopping";
-import { readCatalog } from "@/lib/catalog/read";
+import CatalogUnavailable from "@/components/customer/CatalogUnavailable";
 export default async function Page() {
+  const { products, offline } = await storefront();
+  if (offline) return <CatalogUnavailable href="/wishlist" />;
   return (
     <div className="boutique">
       <section>
@@ -11,7 +13,7 @@ export default async function Page() {
             ? "Saved to your account."
             : "Saved on this device."}
         </p>
-        <Saved items={(await readCatalog()).products} />
+        <Saved items={products} />
       </section>
     </div>
   );

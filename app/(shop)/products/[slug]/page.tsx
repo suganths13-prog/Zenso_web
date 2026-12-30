@@ -1,5 +1,6 @@
+import { storefront } from "@/lib/shop/read";
 import { Buy, Card, HeartButton } from "@/components/customer/Shopping";
-import { readCatalog } from "@/lib/catalog/read";
+import CatalogUnavailable from "@/components/customer/CatalogUnavailable";
 import { available } from "@/lib/shop/filter";
 import ProductGallery from "@/components/customer/studio/ProductGallery";
 import { notFound } from "next/navigation";
@@ -9,7 +10,11 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { products, categories } = await readCatalog();
+  const { products, categories, offline } = await storefront();
+  if (offline)
+    return (
+      <CatalogUnavailable href={"/products/" + encodeURIComponent(slug)} />
+    );
   const p = products.find((item) => item.slug === slug);
   if (!p) notFound();
   const related = products

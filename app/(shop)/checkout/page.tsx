@@ -1,8 +1,8 @@
 import "@/styles/checkout.css";
 import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
-import { readCatalog } from "@/lib/catalog/read";
-import { bag } from "@/lib/shop/read";
+import CatalogUnavailable from "@/components/customer/CatalogUnavailable";
+import { bag, storefront } from "@/lib/shop/read";
 import { resolveLine } from "@/lib/shop/basket";
 import { money } from "@/lib/catalog/schema";
 import { mobile, pin, settings } from "@/lib/checkout/validation";
@@ -14,23 +14,23 @@ import Submit from "@/components/checkout/Submit";
 import Link from "next/link";
 export default async function Checkout() {
   const user = await checkRole("customer", "checkout", "/checkout");
+  const { products, offline } = await storefront();
+  if (offline) return <CatalogUnavailable href="/checkout" />;
   const db = await createClient();
-  const [cart, { products }, addresses, profile, configuration] =
-    await Promise.all([
-      bag(),
-      readCatalog(),
-      db
-        .from("addresses")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("is_default", { ascending: false }),
-      db
-        .from("profiles")
-        .select("contact_phone,phone")
-        .eq("id", user.id)
-        .single(),
-      db.rpc("checkout_options"),
-    ]);
+  const [cart, addresses, profile, configuration] = await Promise.all([
+    bag(),
+    db
+      .from("addresses")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("is_default", { ascending: false }),
+    db
+      .from("profiles")
+      .select("contact_phone,phone")
+      .eq("id", user.id)
+      .single(),
+    db.rpc("checkout_options"),
+  ]);
   if (addresses.error || profile.error || configuration.error)
     throw Error("Checkout unavailable");
   const { delivery, cod } = settings.parse(configuration.data);

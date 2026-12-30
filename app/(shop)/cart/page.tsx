@@ -1,17 +1,18 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
-import { bag } from "@/lib/shop/read";
-import { readCatalog } from "@/lib/catalog/read";
+import { bag, storefront } from "@/lib/shop/read";
+import CatalogUnavailable from "@/components/customer/CatalogUnavailable";
 import { money } from "@/lib/catalog/schema";
 import { resolveLine } from "@/lib/shop/basket";
 import { retryMerge } from "@/lib/shop/actions";
 import { BagButton, Photo } from "@/components/customer/Shopping";
 import { Action } from "@/components/ui/Controls";
 export default async function Cart() {
-  const [{ items, customer, pending }, { products }, jar] = await Promise.all([
+  const { products, offline } = await storefront();
+  if (offline) return <CatalogUnavailable href="/cart" />;
+  const [{ items, customer, pending }, jar] = await Promise.all([
     bag(),
-    readCatalog(),
     cookies(),
   ]);
   const lines = items.map((item) => ({
