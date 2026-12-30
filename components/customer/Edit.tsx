@@ -1,3 +1,4 @@
+import { looks, tagged } from "@/lib/shop/studio";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
@@ -100,38 +101,47 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
     </div>
   );
 }
-export async function Gallery() {
-  const { categories } = await storefront();
+export async function Gallery({ editorial = false }: { editorial?: boolean }) {
+  const { categories, products } = await storefront();
   return (
-    <div className="looks">
-      {[
-        ["Streetwear", "oversized-t-shirts", "/pair.webp"],
-        ["Casual layers", "jackets", "/515.webp"],
-        ["Modern tailoring", "formal-pants", "/pair.webp"],
-        ["Warm weather", "polo-t-shirts", "/0.webp"],
-      ].map(([label, slug, src], i) => (
-        <Link
-          key={slug}
-          href={
-            categories.some((c) => c.slug === slug)
-              ? "/collections/" + slug
-              : "/collections"
-          }
-        >
-          <div className="frame">
-            <Image
-              src={src}
-              fill
-              sizes="(max-width:700px) 50vw,25vw"
-              style={{
-                objectPosition: i === 0 ? "left" : i === 2 ? "right" : "center",
-              }}
-              alt={label}
-            />
-          </div>
-          {label} ↗
-        </Link>
-      ))}
+    <div className={editorial ? "look-spread" : "looks"}>
+      {looks.map(([label, slug, src, key], i) => {
+        const styles = tagged(products, key);
+        const href =
+          styles.length === 1
+            ? "/products/" + styles[0].slug
+            : styles.length
+              ? "/products?q=" + encodeURIComponent("look:" + key)
+              : categories.some((c) => c.slug === slug)
+                ? "/collections/" + slug
+                : "/collections";
+        return (
+          <Link key={key} href={href}>
+            <div className="frame">
+              <Image
+                fill
+                src={src}
+                alt={label}
+                sizes={
+                  editorial
+                    ? "(max-width:700px) 100vw, 46vw"
+                    : "(max-width:700px) 50vw,25vw"
+                }
+                style={{
+                  objectPosition:
+                    i === 0 ? "left" : i === 2 ? "right" : "center",
+                }}
+              />
+            </div>
+            <div className="look-caption">
+              <strong>{label}</strong>
+              <span>
+                {styles.length ? "Shop the Look" : "Shop collection"} ↗
+              </span>
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -171,7 +181,7 @@ export async function Listing({
     values: string[][],
     value = get(name),
   ) => (
-    <label>
+    <label key={name}>
       {label}
       <select name={name} defaultValue={value}>
         {values.map(([v, l]) => (

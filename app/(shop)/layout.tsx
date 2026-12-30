@@ -1,4 +1,5 @@
 import "@/styles/shop.css";
+import "@/styles/studio.css";
 import { storefront, bag } from "@/lib/shop/read";
 import { keywords } from "@/lib/shop/filter";
 import Navbar from "@/components/customer/Navbar";

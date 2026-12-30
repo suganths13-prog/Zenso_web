@@ -4,7 +4,7 @@ export default function Page() {
     <div className="boutique">
       <section>
         <h1>The Lookbook</h1>
-        <Gallery />
+        <Gallery editorial />
       </section>
     </div>
   );

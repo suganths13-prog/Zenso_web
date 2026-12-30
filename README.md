@@ -131,3 +131,12 @@ Use the existing environment and start with `npm ci` and `npm run dev`. Migratio
 - Wishlist IDs stay in the current browser. Bags require customer sign-in and persist in Supabase. Cart quantities do not reserve inventory.
 - Newsletter signup stores a normalized address once and gives the same response to repeat requests. Sending campaigns is separate. Set ZENSO_CONTACT_EMAIL and ZENSO_INSTAGRAM_URL only with verified business details.
 - Publish approved shipping, return, privacy and terms copy before taking orders. Checkout is outside Part 5.
+
+## Part 6 · Interactive studio
+
+Run `npm ci` after pulling to install Three.js, React Three Fiber and Drei. No new database migration, key or bucket is needed.
+
+- The rack prioritises one active product per core clothing category, favouring featured styles, then fills remaining spaces up to eight. With no products it links to active collections. The hanging shapes are illustrations. The selection panel uses the catalogue image and price.
+- Drag horizontally to rotate. Focus the rack and use left/right arrows to select, A/D to turn, Home to reset and Enter to open. The buttons also work without dragging or WebGL.
+- Use Admin → Products to upload front, back, side and detail photographs in the desired order. The gallery works without a model. For true 3D upload a self-contained GLB or embedded GLTF 2.0 file with its meshes and textures (25 MB maximum). Prefer compact GLB assets with baked materials for mobile. Upload an asset for each product that needs a 3D view.
+- Add the exact product tag `look:streetwear`, `look:casual`, `look:formal` or `look:seasonal` to connect it to a look. Multiple matches open a group of styles. Untagged looks link to the corresponding collection.

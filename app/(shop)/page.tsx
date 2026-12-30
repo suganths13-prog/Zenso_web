@@ -1,10 +1,13 @@
+import Rack from "@/components/customer/studio/Rack";
+import { pieces } from "@/lib/shop/studio";
 import Link from "next/link";
 import Campaign from "@/components/customer/Campaign";
 import { Heading, Gallery, Categories } from "@/components/customer/Edit";
 import { Photo, Newsletter, Card } from "@/components/customer/Shopping";
 import { selections, storefront } from "@/lib/shop/read";
 export default async function Home() {
-  const { categories, offline } = await storefront();
+  const catalog = await storefront();
+  const { categories, offline } = catalog;
   const { arrivals, best, label } = await selections();
   const combo = categories.find((c) => c.slug === "combo-collections");
   return (
@@ -16,6 +19,7 @@ export default async function Home() {
         </Heading>
         <Categories rail />
       </section>
+      <Rack items={pieces(catalog)} />
       {!offline && (
         <section>
           <Heading href="/products?edit=new">New Arrivals</Heading>
