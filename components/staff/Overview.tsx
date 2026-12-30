@@ -10,14 +10,6 @@ const stats = [
 export default function Staff({ section }: { section: string }) {
   if (section === "orders") return <Orders />;
   if (section === "customers") return <People activity />;
-  if (section === "profile")
-    return (
-      <Box title="Staff profile">
-        Meera Nair · Operations
-        <br />
-        meera@example.com
-      </Box>
-    );
   return (
     <>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">

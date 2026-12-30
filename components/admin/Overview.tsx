@@ -58,18 +58,6 @@ export default function Admin({ section }: { section: string }) {
           />
         </Box>
       );
-    case "staff":
-      return (
-        <Box title="Team directory">
-          <Table
-            headers={["Name", "Role"]}
-            rows={[
-              ["Meera Nair", "Operations"],
-              ["Vikram Raj", "Fulfilment"],
-            ]}
-          />
-        </Box>
-      );
     case "settings":
       return (
         <Box title="Store preferences">

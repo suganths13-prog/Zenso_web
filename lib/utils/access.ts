@@ -1,4 +1,5 @@
-import type { Role } from "@/types";
+import type { Panel, Role } from "@/types";
+export type Area = Panel | "customer";
 export const sections = {
   staff: ["dashboard", "orders", "customers", "profile"],
   admin: [
@@ -12,9 +13,20 @@ export const sections = {
     "reports",
     "settings",
   ],
-  customer: ["account", "orders"],
+  customer: ["account", "orders", "cart"],
 } as const;
-// Call with a server-verified role before any protected data access in Part 2.
-export function mayAccess(role: Role | null, area: Role, section: string) {
-  return role === area && sections[area].some((key) => key === section);
+export function mayAccess(role: Role | null, area: Area, section?: string) {
+  if (section && !sections[area].some((x) => x === section)) return false;
+  if (area === "admin" && role === "super_admin") return true;
+  return role === area && section !== "settings";
+}
+export function loginUrl(area: Area) {
+  return area === "customer" ? "/login" : "/" + area + "/login";
+}
+export function home(role: Role) {
+  return role === "customer"
+    ? "/account"
+    : role === "staff"
+      ? "/staff/dashboard"
+      : "/admin/dashboard";
 }

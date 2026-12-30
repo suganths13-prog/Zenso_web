@@ -15,6 +15,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useDrawer } from "@/hooks/useDrawer";
+import { logout } from "@/lib/auth/actions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/ui/Controls";
@@ -63,14 +64,12 @@ export default function Sidebar({
           );
         })}
       </nav>
-      <Link
-        className="mt-auto pt-6"
-        title="Return to login preview"
-        href={"/" + area + "/login"}
-      >
-        <LogOut size={18} />
-        Log out
-      </Link>
+      <form className="plain mt-auto" action={logout.bind(null, area)}>
+        <button>
+          <LogOut size={18} />
+          Log out
+        </button>
+      </form>{" "}
     </>
   );
   return (

@@ -1,4 +1,10 @@
 import Login from "@/components/shared/Login";
-export default function Page() {
-  return <Login role="admin" />;
+import { getUser } from "@/lib/auth/get-user";
+import { redirect } from "next/navigation";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  return <Login role="admin" reason={(await searchParams).reason} />;
 }

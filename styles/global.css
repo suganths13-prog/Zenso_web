@@ -496,3 +496,15 @@ th {
     transition: none !important;
   }
 }
+form.plain {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: auto;
+}
+.rail .plain button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 15px;
+}

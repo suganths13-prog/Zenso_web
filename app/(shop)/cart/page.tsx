@@ -1,6 +1,8 @@
+import { checkRole } from "@/lib/auth/check-role";
 import { Action } from "@/components/ui/Controls";
 import { ShoppingBag } from "lucide-react";
-export default function Bag() {
+export default async function Bag() {
+  await checkRole("customer", "cart");
   return (
     <section className="center">
       <ShoppingBag />

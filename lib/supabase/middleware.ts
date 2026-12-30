@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { config } from "./config";
-// Part 2 helper for Next 16 proxy.ts. No proxy is active in the demo.
+import type { Database } from "@/types/database.types";
 export async function refreshSession(request: NextRequest) {
   const { url, key } = config();
   let response = NextResponse.next({ request });
-  const client = createServerClient(url, key, {
+  const client = createServerClient<Database>(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
-      setAll(batch) {
+      setAll(batch, headers) {
         for (const { name, value } of batch) request.cookies.set(name, value);
         response = NextResponse.next({ request });
+        for (const [k, v] of Object.entries(headers ?? {}))
+          response.headers.set(k, v);
         for (const { name, value, options } of batch)
           response.cookies.set(name, value, options);
       },
