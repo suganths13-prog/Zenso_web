@@ -29,14 +29,23 @@ export default function Navbar({
     path = usePathname();
   const [query, set] = useState("");
   const results = catalog.filter((p) => matches(p.text, query)).slice(0, 6);
-  const links = [
-    ["/", "Home"],
-    ["/products", "Shop"],
-    ["/collections", "Categories"],
-    ["/products?edit=new", "New Arrivals"],
-    ["/products?edit=best", "Best Sellers"],
-    ["/lookbook", "Lookbook"],
-  ];
+  const rail = /^\/collections\/[^/]+$/.test(path);
+  const links = rail
+    ? [
+        ["#the-rail", "The Rail"],
+        ["/collections", "Collections"],
+        ["/products", "Shop"],
+        ["#outfits", "Lookbook"],
+        ["#our-story", "Our Story"],
+      ]
+    : [
+        ["/", "Home"],
+        ["/products", "Shop"],
+        ["/collections", "Categories"],
+        ["/products?edit=new", "New Arrivals"],
+        ["/products?edit=best", "Best Sellers"],
+        ["/lookbook", "Lookbook"],
+      ];
   const categories = groups.map((c) => (
     <Link key={c.slug} onClick={menu.close} href={"/collections/" + c.slug}>
       {c.name}
@@ -61,14 +70,16 @@ export default function Navbar({
         <Wordmark />
       </Link>
       <nav className="wide-nav">
-        {nav.slice(0, 2)}
-        <div className="drop">
-          <Link href="/collections">
-            Categories <ChevronDown size={14} />
-          </Link>
-          {groups.length > 0 && <div>{categories}</div>}
-        </div>
-        {nav.slice(3)}
+        {rail ? nav : nav.slice(0, 2)}
+        {!rail && (
+          <div className="drop">
+            <Link href="/collections">
+              Categories <ChevronDown size={14} />
+            </Link>
+            {groups.length > 0 && <div>{categories}</div>}
+          </div>
+        )}
+        {!rail && nav.slice(3)}
       </nav>
       <div className="z-icons">
         <button onClick={search.open} aria-label="Search">

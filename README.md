@@ -171,3 +171,24 @@ Migration 011 has already run on the linked project. Use the existing public Sup
 5. The backend checks the original gateway order ID, HMAC, captured status, currency and amount via Razorpay. The webhook uses the raw body signature and fetches current gateway state. Duplicate events cannot move stock twice. Check payment_events, order history, cron runs and the gateway dashboard when investigating interrupted requests.
 6. Open a paid order in Admin → Orders to request a full refund before shipping. The backend uses X-Refund-Idempotency. Use the same action to check or retry ambiguous results. Verified processed refunds cancel eligible orders and restore stock. No automated partial refunds, returns after dispatch or COD refunds. Resolve these with the merchant. Monitor failed deliveries of webhook events and reconcile delayed captures before dispatch.
 7. Run npm run check, npm run build and node --test tests/*.mjs. Run supabase/tests/checkout.sql in one SQL Editor execution to roll back all test records. Use a test deployment with merchant test credentials and isolated inventory to verify UPI, cards, delayed capture, failed checkout, dismissal, duplicate callbacks, signed webhook replay and refunds. Never use real payment credentials for these checks.
+
+## Category showroom
+
+Open a category from /collections or visit /collections/hoodies. The rail uses up to eight active products with pictures from the current category. The grid still lists the whole category. For the most natural overlap, upload a tightly cropped transparent front image and a matching back image. A real active GLB or GLTF enables the existing 3D viewer. A pair of photos only provides front and back views.
+
+When a category has no photographed products, its rail displays eight editorial campaign looks. They carry no inventory, buying actions or prices. No campaign data is inserted into Supabase.
+
+In Admin → Products, optionally add one tag per matching garment. Use each tag on only one product across the catalogue. These tags control the order on the rail and connect the fixed campaign photography to actual products. Untagged styles follow, featured first.
+
+| Tag | Campaign outfit |
+| --- | --- |
+| rail:01 | Oatmeal hoodie |
+| rail:02 | Bone white overshirt |
+| rail:03 | Stone grey camp shirt |
+| rail:04 | Olive chore jacket |
+| rail:05 | Charcoal overcoat |
+| rail:06 | Navy cable knit |
+| rail:07 | Burnt orange corduroy jacket |
+| rail:08 | Midnight black bomber |
+
+The image set under public/rail is original AI-generated editorial artwork. Replace the corresponding campaign assets when changing the outfit styling. Never tag an unrelated product just to fill a slot. No migration or new credentials are required.

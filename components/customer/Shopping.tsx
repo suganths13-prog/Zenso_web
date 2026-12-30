@@ -11,6 +11,7 @@ import {
 import { Heart, X, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Item } from "@/lib/catalog/read";
 import { available, price } from "@/lib/shop/filter";
 import { money } from "@/lib/catalog/schema";
@@ -182,7 +183,16 @@ export function BagButton({
     </span>
   );
 }
-export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
+export function Buy({
+  p,
+  move = false,
+  rail = false,
+}: {
+  p: Item;
+  move?: boolean;
+  rail?: boolean;
+}) {
+  const router = useRouter();
   const live = available(p);
   const [colour, choose] = useState(live[0]?.colour ?? "");
   const [size, select] = useState("");
@@ -197,7 +207,7 @@ export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
     count(1);
     set("");
   };
-  function add() {
+  function add(now = false) {
     if (!variant || !Number.isInteger(qty) || qty < 1 || qty > limit) {
       set("Select an available size and quantity.");
       return;
@@ -206,6 +216,7 @@ export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
       const problem = await changeBag(variant.id, qty, move, customer);
       if (!problem && move && !customer) toggle(p.id);
       set(problem || "Added to bag");
+      if (now && !problem) router.push(customer ? "/checkout" : "/cart");
     });
   }
   return (
@@ -288,11 +299,26 @@ export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
             <button
               className="action"
               disabled={busy || !variant || qty > limit}
-              onClick={add}
+              onClick={() => add()}
             >
               <ShoppingBag size={18} />
-              {busy ? "Adding…" : move ? "Move to cart" : "Add to cart"}
+              {busy
+                ? "Adding…"
+                : move
+                  ? "Move to cart"
+                  : rail
+                    ? "Add to bag"
+                    : "Add to cart"}
             </button>
+            {rail && (
+              <button
+                className="action"
+                disabled={busy || !variant || qty > limit}
+                onClick={() => add(true)}
+              >
+                {customer ? "Buy now" : "Add & review bag"}
+              </button>
+            )}
           </div>
           <div role="status">
             {message}{" "}
@@ -412,13 +438,17 @@ export function Saved({ items }: { items: Item[] }) {
     </p>
   );
 }
-export function Newsletter() {
+export function Newsletter({ rail = false }: { rail?: boolean }) {
   const [message, action, busy] = useActionState(subscribe, "");
   return (
     <section className="newsletter">
       <div>
-        <h2>Stay in the loop</h2>
-        <p>Get ZENSO collection launches and style notes by email.</p>
+        <h2>{rail ? "Be first on the rail." : "Stay in the loop"}</h2>
+        <p>
+          {rail
+            ? "New collections, limited drops and exclusive releases."
+            : "Get ZENSO collection launches and style notes by email."}
+        </p>
       </div>
       <form action={action}>
         <div className="flex">
