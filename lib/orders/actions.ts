@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
 import { states, options } from "./workflow";
@@ -48,6 +48,7 @@ export async function changeOrder(input: z.infer<typeof schema>) {
     if (result.error)
       return "Unable to update. Check the staff assignment and order status.";
     if (!result.data) return stale;
+    updateTag("storefront");
     for (const root of ["/staff", "/admin"]) revalidatePath(root, "layout");
     revalidatePath("/orders");
     return "Saved";
@@ -75,6 +76,7 @@ export async function cancelOrder(input: z.infer<typeof cancellation>) {
   } catch {
     return "Connection interrupted. Refresh your orders to check the status.";
   }
+  updateTag("storefront");
   revalidatePath("/orders");
   for (const root of ["/staff", "/admin"]) revalidatePath(root, "layout");
   return null;

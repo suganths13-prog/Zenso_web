@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Rack from "@/components/customer/studio/Rack";
 import { pieces } from "@/lib/shop/studio";
 import Link from "next/link";
@@ -5,14 +6,31 @@ import Campaign from "@/components/customer/Campaign";
 import { Heading, Gallery, Categories } from "@/components/customer/Edit";
 import { Photo, Newsletter, Card } from "@/components/customer/Shopping";
 import { selections, storefront } from "@/lib/shop/read";
-export default async function Home() {
+export default function Home() {
+  return (
+    <div className="boutique">
+      <Campaign />
+      <Suspense
+        fallback={
+          <div
+            className="h-64"
+            aria-label="Loading collections"
+            role="status"
+          />
+        }
+      >
+        <Collections />
+      </Suspense>
+    </div>
+  );
+}
+async function Collections() {
   const catalog = await storefront();
   const { categories, offline } = catalog;
   const { arrivals, best, label } = await selections();
   const combo = categories.find((c) => c.slug === "combo-collections");
   return (
-    <div className="boutique">
-      <Campaign />
+    <>
       <section>
         <Heading href="/collections" label="View all categories">
           Shop by Category
@@ -78,6 +96,6 @@ export default async function Home() {
       <div id="newsletter">
         <Newsletter />
       </div>
-    </div>
+    </>
   );
 }

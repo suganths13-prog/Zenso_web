@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
 import { checkout, settings, paymentId } from "./validation";
@@ -45,6 +45,7 @@ export async function place(input: unknown): Promise<Outcome> {
     });
     if (result.error || !result.data) return { error: stale };
     id = result.data;
+    updateTag("storefront");
     const { data: o } = await db
       .from("orders")
       .select("payment_status,payment_method,order_status,total_amount")

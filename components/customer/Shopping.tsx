@@ -3,6 +3,7 @@ import {
   createContext,
   useState,
   useContext,
+  use,
   useEffect,
   useTransition,
   useActionState,
@@ -16,22 +17,34 @@ import { money } from "@/lib/catalog/schema";
 import { saveWish, changeBag, subscribe } from "@/lib/shop/actions";
 import { useDrawer } from "@/hooks/useDrawer";
 
-const Shop = createContext({
-  ids: [] as string[],
-  customer: false,
-  saving: false,
-  toggle: (_id: string) => {},
-});
+type Session = { customer: boolean; wishes: string[]; active: string[] };
+const Shop = createContext<{
+  session: Promise<Session>;
+  local: string[];
+  saving: boolean;
+  toggle: (id: string, session: Session) => void;
+} | null>(null);
+
+// Only controls that need account state suspend. The campaign and static
+// content can render while the customer request is still in flight.
+function useShop() {
+  const context = useContext(Shop);
+  if (!context) throw Error("Missing shopping provider");
+  const session = use(context.session);
+  const { customer, wishes, active } = session;
+  return {
+    customer,
+    saving: context.saving,
+    ids: (customer ? wishes : context.local).filter((i) => active.includes(i)),
+    toggle: (id: string) => context.toggle(id, session),
+  };
+}
 export function Shopping({
-  customer,
-  wishes,
+  session,
   children,
-  active,
 }: {
-  customer: boolean;
-  wishes: string[];
+  session: Promise<Session>;
   children: React.ReactNode;
-  active: string[];
 }) {
   const [ids, set] = useState<string[]>([]);
   const [warning, warn] = useState("");
@@ -50,7 +63,7 @@ export function Shopping({
     return () => window.removeEventListener("storage", load);
   }, []);
   const [saving, startSave] = useTransition();
-  function toggle(id: string) {
+  function toggle(id: string, { customer, wishes }: Session) {
     if (customer) {
       startSave(async () => {
         const error = await saveWish(id, !wishes.includes(id));
@@ -67,21 +80,14 @@ export function Shopping({
     }
   }
   return (
-    <Shop.Provider
-      value={{
-        customer,
-        saving,
-        ids: (customer ? wishes : ids).filter((i) => active.includes(i)),
-        toggle,
-      }}
-    >
+    <Shop.Provider value={{ session, local: ids, saving, toggle }}>
       {warning && <p role="alert">{warning}</p>}
       {children}
     </Shop.Provider>
   );
 }
 export function WishLink() {
-  const count = useContext(Shop).ids.length;
+  const count = useShop().ids.length;
   return (
     <Link
       href="/wishlist"
@@ -94,7 +100,7 @@ export function WishLink() {
   );
 }
 function HeartButton({ p }: { p: Item }) {
-  const { ids, toggle, saving } = useContext(Shop),
+  const { ids, toggle, saving } = useShop(),
     saved = ids.includes(p.id);
   return (
     <button
@@ -183,7 +189,7 @@ export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
   const [qty, count] = useState(1);
   const [busy, start] = useTransition(),
     [message, set] = useState("");
-  const { customer, toggle } = useContext(Shop);
+  const { customer, toggle } = useShop();
   const variant = live.find((v) => v.colour === colour && v.size === size);
   const limit = Math.min(999, variant?.stock_quantity ?? 1);
   const amount = variant?.price_adjustment ?? 0;
@@ -388,7 +394,7 @@ function QuickContent({
   );
 }
 export function Saved({ items }: { items: Item[] }) {
-  const { ids } = useContext(Shop);
+  const { ids } = useShop();
   return ids.length ? (
     <div className="z-grid">
       {items

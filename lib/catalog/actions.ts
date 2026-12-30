@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
 import { mutation } from "./schema";
@@ -156,6 +156,7 @@ export async function save(form: FormData) {
       }
     }
     committed = true;
+    updateTag("storefront");
     const warning = await removeFiles(
       db,
       old.filter((x) => !media.keep.has(x)),

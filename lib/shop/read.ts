@@ -5,9 +5,38 @@ import { getUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { available } from "./filter";
 
-export const storefront = cache(async () => {
+import { unstable_cache } from "next/cache";
+import { config } from "@/lib/supabase/config";
+
+// Only anonymous RLS-filtered data goes into the shared cache. Never cache
+// failures, cookies, admin queries, account data or checkout validation.
+const publicCatalog = unstable_cache(
+  async (_project: string) => ({
+    catalog: await readCatalog(),
+    fetched: Date.now(),
+  }),
+  ["public-catalog-v1"],
+  { revalidate: 30, tags: ["storefront"] },
+);
+const popular = unstable_cache(
+  async (_project: string) => {
+    const { data, error } = await anonymous().rpc("top_styles");
+    if (error) throw Error("Ranking unavailable");
+    return data ?? [];
+  },
+  ["public-ranking-v1"],
+  { revalidate: 120, tags: ["storefront"] },
+);
+export const storefront = cache(async (fresh = false) => {
   try {
-    return { ...(await readCatalog()), offline: false };
+    if (fresh) return { ...(await readCatalog()), offline: false };
+    const snapshot = await publicCatalog(config().url);
+    // Bound stale reads even when background refreshes keep failing.
+    const catalog =
+      Date.now() - snapshot.fetched > 60000
+        ? await readCatalog()
+        : snapshot.catalog;
+    return { ...catalog, offline: false };
   } catch {
     return { products: [], categories: [], offline: true };
   }
@@ -16,9 +45,7 @@ export const selections = cache(async () => {
   const { products } = await storefront();
   const live = products.filter((p) => available(p).length);
   const arrivals = live.filter((p) => p.new_arrival);
-  const { data } = live.length
-    ? await anonymous().rpc("top_styles")
-    : { data: [] };
+  const data = live.length ? await popular(config().url).catch(() => []) : [];
   const ranked = (data ?? []).flatMap((r) =>
     live.filter((p) => p.id === r.style_id),
   );

@@ -14,7 +14,7 @@ import Submit from "@/components/checkout/Submit";
 import Link from "next/link";
 export default async function Checkout() {
   const user = await checkRole("customer", "checkout", "/checkout");
-  const { products, offline } = await storefront();
+  const { products, offline } = await storefront(true);
   if (offline) return <CatalogUnavailable href="/checkout" />;
   const db = await createClient();
   const [cart, addresses, profile, configuration] = await Promise.all([
