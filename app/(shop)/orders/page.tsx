@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
 import { pages } from "@/lib/catalog/read";
@@ -37,7 +38,9 @@ export default async function Orders() {
             className="box grid gap-4 justify-items-start min-w-0"
           >
             <div className="w-full flex flex-wrap items-center justify-between gap-3">
-              <strong>{o.order_number}</strong>
+              <Link className="underline" href={"/account/orders/" + o.id}>
+                {o.order_number} · View details
+              </Link>
               <Badge value={o.order_status} />
             </div>
             <small>

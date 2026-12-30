@@ -33,16 +33,39 @@ export const selections = cache(async () => {
         : "The collection",
   };
 });
+
+import { guest } from "./guest";
 export const bag = cache(async () => {
   const user = (await getUser()).profile;
-  if (user?.role !== "customer") return { items: [], customer: false };
+  if (user?.role !== "customer")
+    return {
+      items: await guest(),
+      customer: false,
+      wishes: [] as string[],
+      pending: false,
+    };
   const db = await createClient();
-  const items = await pages((a, b) =>
-    db
-      .from("cart_items")
-      .select("id,product_id,variant_id,quantity")
-      .order("id")
-      .range(a, b),
-  );
-  return { items, customer: true };
+  const [lines, wishes, pending] = await Promise.all([
+    pages((a, b) =>
+      db
+        .from("cart_items")
+        .select("variant_id,quantity")
+        .order("id")
+        .range(a, b),
+    ),
+    pages((a, b) =>
+      db
+        .from("wishlist_items")
+        .select("product_id")
+        .order("product_id")
+        .range(a, b),
+    ),
+    guest(),
+  ]);
+  return {
+    items: lines.map((i) => ({ variant: i.variant_id, quantity: i.quantity })),
+    customer: true,
+    wishes: wishes.map((i) => i.product_id),
+    pending: !!pending.length,
+  };
 });

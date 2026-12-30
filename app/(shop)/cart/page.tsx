@@ -1,55 +1,154 @@
-import { checkRole } from "@/lib/auth/check-role";
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
 import { bag } from "@/lib/shop/read";
 import { readCatalog } from "@/lib/catalog/read";
-import { price } from "@/lib/shop/filter";
 import { money } from "@/lib/catalog/schema";
+import { resolveLine } from "@/lib/shop/basket";
+import { retryMerge } from "@/lib/shop/actions";
 import { BagButton, Photo } from "@/components/customer/Shopping";
 import { Action } from "@/components/ui/Controls";
-import Link from "next/link";
-export default async function Page() {
-  await checkRole("customer", "cart");
-  const [{ items }, { products }] = await Promise.all([bag(), readCatalog()]);
-  let total = 0;
+export default async function Cart() {
+  const [{ items, customer, pending }, { products }, jar] = await Promise.all([
+    bag(),
+    readCatalog(),
+    cookies(),
+  ]);
+  const lines = items.map((item) => ({
+    item,
+    match: resolveLine(products, item),
+  }));
+  const sum = (key: "net" | "full") =>
+    lines.reduce((s, { match }) => s + (match?.valid ? match[key] : 0), 0);
+  const full = sum("full"),
+    net = sum("net");
   return (
     <div className="boutique">
-      <section>
-        <h1>{items.length ? "Your bag" : "Your bag is empty"}</h1>
-        {items.map((i) => {
-          const p = products.find((p) => p.id === i.product_id),
-            v = p?.variants.find((v) => v.id === i.variant_id);
-          const valid = p && v && v.stock_quantity >= i.quantity;
-          const sum = valid ? price(p, v.price_adjustment) * i.quantity : 0;
-          total += sum;
-          return (
-            <article key={i.id} className="bag-row">
-              {p && v && (
-                <>
-                  <div className="frame">
-                    <Photo src={p.images[0]?.image_url} alt={p.name} />
-                  </div>
-                  <Link href={"/products/" + p.slug}>
-                    {p.name} · {v.size} · {v.colour}
-                  </Link>
-                </>
-              )}
-              <b>{valid ? money(sum) : "Unavailable at this quantity"}</b>
-              <BagButton variant={i.variant_id} delta={-1}>
-                −
-              </BagButton>
-              {i.quantity}
-              <BagButton variant={i.variant_id} delta={1}>
-                +
-              </BagButton>
-              <BagButton variant={i.variant_id} delta={0}>
-                Remove
-              </BagButton>
-            </article>
-          );
-        })}
-        {!!items.length && (
-          <p className="my-6">Subtotal for available items · {money(total)}</p>
+      <section className="shopping-bag">
+        <h1>Shopping bag</h1>
+        {!customer && (
+          <p>
+            Saved in this browser for 30 days.{" "}
+            <Link className="underline" href="/login?next=/cart">
+              Sign in to sync your bag
+            </Link>
+          </p>
         )}
-        <Action href="/products">Browse styles</Action>
+        {pending && (
+          <form action={retryMerge} className="plain">
+            <button className="underline">
+              Retry importing your guest bag
+            </button>
+          </form>
+        )}
+        {customer && jar.has("zenso-adjusted") && (
+          <p role="status">
+            Some guest items were unavailable or adjusted to current stock.
+          </p>
+        )}
+        {!items.length ? (
+          <div className="empty-bag">
+            <ShoppingBag size={40} />
+            <h2>Your bag is empty</h2>
+            <Action href="/products">Continue shopping</Action>
+          </div>
+        ) : (
+          <div className="bag-columns">
+            <div>
+              {lines.map(({ item, match: m }) => (
+                <article className="bag-line" key={item.variant}>
+                  {m && (
+                    <Link
+                      href={"/products/" + m.product.slug}
+                      className="frame"
+                    >
+                      <Photo
+                        alt={m.product.name}
+                        src={m.product.images[0]?.image_url}
+                        sizes="120px"
+                      />
+                    </Link>
+                  )}
+                  <div>
+                    {m ? (
+                      <>
+                        <Link href={"/products/" + m.product.slug}>
+                          <strong>{m.product.name}</strong>
+                        </Link>
+                        <p>
+                          {m.variant.size} · {m.variant.colour}
+                        </p>
+                      </>
+                    ) : (
+                      <p>Style unavailable</p>
+                    )}
+                    {!m?.valid && (
+                      <p className="text-cherry">
+                        Unavailable at this quantity. Adjust or remove this
+                        item.
+                      </p>
+                    )}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {item.quantity > 1 && !!m?.limit && (
+                        <BagButton
+                          variant={item.variant}
+                          delta={-1}
+                          member={customer}
+                        >
+                          −
+                        </BagButton>
+                      )}
+                      <span>Qty {item.quantity}</span>
+                      {m && item.quantity < m.limit && (
+                        <BagButton
+                          variant={item.variant}
+                          delta={1}
+                          member={customer}
+                        >
+                          +
+                        </BagButton>
+                      )}
+                      <BagButton
+                        variant={item.variant}
+                        delta={0}
+                        member={customer}
+                      >
+                        Remove
+                      </BagButton>
+                    </div>
+                  </div>
+                  {m?.valid && <b>{money(m.net / 100)}</b>}
+                </article>
+              ))}
+              <Link className="underline" href="/products">
+                Continue shopping
+              </Link>
+            </div>
+            <aside>
+              <h2>Order summary</h2>
+              <div className="line">
+                Subtotal <span>{money(full / 100)}</span>
+              </div>
+              {full > net && (
+                <div className="line text-cherry">
+                  Savings <span>− {money((full - net) / 100)}</span>
+                </div>
+              )}
+              <div className="line">
+                <b>Estimated total</b>
+                <b>{money(net / 100)}</b>
+              </div>
+              <small>Available items only. Delivery charges excluded.</small>
+              <button disabled className="action w-full justify-center my-4">
+                Proceed to checkout
+              </button>
+              <p>
+                Checkout is not available yet. Items in your bag are not
+                reserved.
+              </p>
+            </aside>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -1,0 +1,327 @@
+.my-zone {
+  max-width: 1240px;
+  margin: auto;
+  padding: 50px 5%;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 5vw;
+}
+.my-zone > nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-self: start;
+}
+.my-zone > nav a,
+.my-zone > nav button {
+  display: block;
+  font-weight: 600;
+  padding: 12px 16px;
+  white-space: nowrap;
+}
+.my-zone > nav a:hover,
+.my-zone > nav button:hover {
+  color: var(--color-cherry);
+  background: white;
+}
+.my-zone > nav form,
+.address-tools {
+  border: 0;
+  padding: 0;
+  background: none;
+  width: auto;
+}
+.my-zone > nav button,
+.address-card summary,
+.address-tools button,
+.buy-price del {
+  color: var(--color-cherry);
+}
+.my-zone h1,
+.my-zone h2 {
+  font:
+    normal clamp(31px, 3vw, 56px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.my-zone h2,
+.shopping-bag aside h2 {
+  font-size: 27px;
+}
+.my-zone :is(.edit, .boutique > section) {
+  padding: 0;
+}
+.my-zone .z-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.my-zone p {
+  overflow-wrap: anywhere;
+}
+.account-links,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.account-links a,
+.personal,
+.address-card,
+.shopping-bag aside {
+  background: white;
+  padding: clamp(18px, 2vw, 32px);
+  border: 1px solid #e6e2df;
+}
+.account-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 650;
+}
+.account-links svg {
+  color: var(--color-cherry);
+  flex-shrink: 0;
+}
+.account-links svg:last-child {
+  margin-left: auto;
+  width: 17px;
+}
+.account-links a:hover {
+  border-color: var(--color-cherry);
+}
+.personal {
+  width: 100%;
+  display: grid;
+  gap: 18px;
+}
+.personal label {
+  margin: 0;
+}
+.personal input {
+  padding: 12px;
+}
+.personal input:read-only {
+  background: var(--color-soft);
+}
+.personal button {
+  justify-self: start;
+}
+.personal [role="status"],
+.address-card [role="status"],
+.purchase [role="status"] {
+  color: var(--color-cherry);
+  font-size: 14px;
+}
+.address-card {
+  margin-bottom: 16px;
+  display: grid;
+  gap: 10px;
+}
+.address-card small {
+  padding: 3px 10px;
+  color: var(--color-cherry);
+  background: var(--color-soft);
+}
+.address-card .personal {
+  border: none;
+  padding: 0;
+}
+.address-tools {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+}
+.order-detail {
+  display: grid;
+  gap: 15px;
+}
+.order-detail li {
+  border-left: 2px solid var(--color-cherry);
+  padding: 8px 14px;
+}
+.product-detail h1 {
+  margin: 12px 0;
+}
+.product-detail summary,
+.address-card summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.product-detail details {
+  border-top: 1px solid var(--color-light);
+  padding: 18px 0;
+}
+.product-detail details p {
+  margin: 12px 0;
+}
+.save-style,
+.buy-row,
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.save-style {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.wish[aria-pressed="true"] {
+  background: #f2dce3;
+}
+.purchase {
+  padding-bottom: 20px;
+}
+.buy-price {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 14px;
+}
+.buy-price del {
+  font-size: 15px;
+  font-weight: 500;
+}
+.purchase fieldset {
+  margin: 18px 0;
+}
+.purchase legend {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.purchase fieldset button,
+.qty {
+  border: 1px solid #c9c4c3;
+  background: white;
+  min-width: 43px;
+  min-height: 44px;
+}
+.purchase fieldset button {
+  padding: 8px 12px;
+  margin: 0 7px 6px 0;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.purchase fieldset button[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: white;
+  border-color: var(--color-ink);
+}
+.purchase fieldset button:disabled:not([aria-pressed="true"]) {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+.buy-row {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.qty button {
+  width: 36px;
+  height: 44px;
+}
+.qty {
+  gap: 6px;
+}
+.buy-row .action {
+  padding: 14px 22px;
+  justify-content: center;
+  flex: 1;
+  gap: 12px;
+  white-space: nowrap;
+}
+.purchase button:disabled,
+.shopping-bag button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.style-card .purchase button:not(.action) {
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+}
+.style-card .purchase button[aria-pressed="true"] {
+  color: white;
+}
+.empty-bag {
+  display: grid;
+  gap: 22px;
+  padding: 9vh 0;
+  justify-items: center;
+}
+.bag-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+  gap: 5vw;
+  margin-top: 30px;
+}
+.bag-columns aside {
+  align-self: start;
+}
+.bag-line {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--color-light);
+  margin-bottom: 15px;
+  overflow-wrap: anywhere;
+}
+.bag-line .frame {
+  width: 100px;
+  flex: none;
+}
+.bag-line b {
+  margin-left: auto;
+}
+.bag-line p {
+  margin: 6px 0;
+}
+.bag-line .bag-action {
+  font-size: 15px;
+  min-width: 32px;
+}
+@media (max-width: 820px) {
+  .my-zone,
+  .bag-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+  .my-zone {
+    padding-top: 18px;
+  }
+  .my-zone > nav {
+    flex-direction: row;
+    overflow: auto;
+    border-bottom: 1px solid var(--color-light);
+  }
+  .my-zone > nav a,
+  .my-zone > nav button {
+    padding: 12px 9px;
+    font-size: 14px;
+  }
+  .my-zone .z-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .account-links,
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bag-line {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bag-line .frame {
+    width: 72px;
+  }
+  .bag-line > div {
+    flex: 1;
+    min-width: 175px;
+  }
+  .bag-line b {
+    font-size: 14px;
+  }
+}

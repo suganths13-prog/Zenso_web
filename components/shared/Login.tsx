@@ -20,9 +20,11 @@ const reasons: Record<string, string> = {
 export default function Login({
   role,
   reason = "",
+  next = "/account",
 }: {
   role: Area | "register" | "forgot" | "reset";
   reason?: string;
+  next?: string;
 }) {
   const [visible, toggle] = useState(false);
   const [message, submit, pending] = useActionState(
@@ -42,6 +44,7 @@ export default function Login({
   return (
     <div className={"login " + (staff ? role : "customer")}>
       <form action={submit}>
+        {!staff && <input type="hidden" name="next" value={next} />}
         {staff && <Wordmark />}
         <h1>{title}</h1>
         {reason && Object.hasOwn(reasons, reason) && <p>{reasons[reason]}</p>}
@@ -107,11 +110,17 @@ export default function Login({
         </Button>
         <p role="status">{message}</p>
         <div className="flex flex-wrap gap-4 justify-between text-sm text-cherry mt-5">
-          {role === "customer" && <Link href="/register">Create account</Link>}
+          {role === "customer" && (
+            <Link href={"/register?next=" + encodeURIComponent(next)}>
+              Create account
+            </Link>
+          )}
           {staff || role === "customer" ? (
             <Link href="/forgot-password">Forgot password?</Link>
           ) : (
-            <Link href="/login">Back to sign in</Link>
+            <Link href={"/login?next=" + encodeURIComponent(next)}>
+              Back to sign in
+            </Link>
           )}
         </div>
       </form>

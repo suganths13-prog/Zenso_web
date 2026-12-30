@@ -1,10 +1,10 @@
 import Login from "@/components/shared/Login";
-import { getUser } from "@/lib/auth/get-user";
-import { redirect } from "next/navigation";
+import { returnPath } from "@/lib/shop/basket";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string }>;
+  searchParams: Promise<{ reason?: string; next?: string }>;
 }) {
-  return <Login role="register" reason={(await searchParams).reason} />;
+  const { reason, next } = await searchParams;
+  return <Login role="register" reason={reason} next={returnPath(next)} />;
 }

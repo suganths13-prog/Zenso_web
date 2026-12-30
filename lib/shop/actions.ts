@@ -18,66 +18,88 @@ export async function subscribe(_: string, form: FormData) {
   } catch {}
   return "Couldn’t subscribe right now. Please try again.";
 }
-export async function changeBag(variant: string, delta: number) {
-  const user = await checkRole("customer", "cart");
-  if (!z.uuid().safeParse(variant).success || ![1, -1, 0].includes(delta))
+import { getUser } from "@/lib/auth/get-user";
+import { guest, saveGuest, mergeGuest } from "./guest";
+import { line, resolveLine } from "./basket";
+import { readCatalog } from "@/lib/catalog/read";
+export async function changeBag(
+  variant: string,
+  delta: number,
+  move = false,
+  member = false,
+) {
+  const operation =
+    delta === 0 ? "remove" : delta === -1 ? "decrease" : move ? "move" : "add";
+  const parsed = line.safeParse({ variant, quantity: delta <= 0 ? 1 : delta });
+  if (
+    !parsed.success ||
+    typeof delta !== "number" ||
+    typeof member !== "boolean" ||
+    (delta < 0 && delta !== -1) ||
+    typeof move !== "boolean"
+  )
     return "Invalid selection.";
-  const stale = "Bag changed. Refresh and try again.";
+  const { profile, error } = await getUser();
+  if (profile && profile.role !== "customer")
+    return "Use a customer account to shop.";
+  if (!profile && (member || error !== "session"))
+    return "Please sign in again to continue.";
+  const unavailable = "This quantity isn’t available. Refresh to check stock.";
   try {
-    const db = await createClient(true);
-    const cart = await db
-      .from("carts")
-      .upsert({ user_id: user.id }, { onConflict: "user_id" })
-      .select("id")
-      .single();
-    if (!cart.data) return "Couldn’t open your bag.";
-    const cart_id = cart.data.id;
-    const { data: row, error } = await db
-      .from("cart_items")
-      .select("quantity,id")
-      .eq("cart_id", cart_id)
-      .eq("variant_id", variant)
-      .maybeSingle();
-    if (error) return stale;
-    const quantity = delta ? (row?.quantity ?? 0) + delta : 0;
-    if (quantity <= 0) {
-      if (!row) return stale;
-      const removed = await db
-        .from("cart_items")
-        .delete()
-        .eq("id", row.id)
-        .eq("quantity", row.quantity)
-        .select("id")
-        .single();
-      if (removed.error) return stale;
+    if (profile) {
+      const db = await createClient(true);
+      const result = await db.rpc("edit_customer_bag", {
+        lines: [parsed.data],
+        operation,
+      });
+      if (result.error)
+        return result.error.code === "23514"
+          ? unavailable
+          : "Couldn’t update your bag. Refresh and retry.";
     } else {
-      const { data: v } = await db
-        .from("product_variants")
-        .select("stock_quantity,product_id")
-        .eq("id", variant)
-        .single();
-      if (!v || quantity > Math.min(999, v.stock_quantity))
-        return "No more stock available for this option.";
-      const saved = row
-        ? await db
-            .from("cart_items")
-            .update({ quantity })
-            .eq("id", row.id)
-            .eq("quantity", row.quantity)
-            .select("id")
-            .single()
-        : await db
-            .from("cart_items")
-            .insert({
-              quantity,
-              cart_id,
-              variant_id: variant,
-              product_id: v.product_id,
-            });
-      if (saved.error) return stale;
+      const items = await guest();
+      const old = items.find((i) => i.variant === variant)?.quantity ?? 0;
+      const next = items.filter((i) => i.variant !== variant);
+      if (delta && old + delta > 0) {
+        const item = { variant, quantity: old + delta };
+        const match = resolveLine((await readCatalog()).products, item);
+        if (!match) return unavailable;
+        if (delta < 0 && match.limit > 0)
+          item.quantity = Math.min(match.limit, item.quantity);
+        else if (!match.valid) return unavailable;
+        if (next.length >= 40) return "Sign in to save more than 40 styles.";
+        next.push(item);
+      }
+      await saveGuest(next);
     }
   } catch {
-    return "Couldn’t update your bag. Refresh and try again.";
+    return "Couldn’t update your bag. Refresh and retry.";
+  }
+  revalidatePath("/", "layout");
+  return "";
+}
+export async function retryMerge() {
+  await checkRole("customer", "cart");
+  await mergeGuest(await createClient(true));
+  revalidatePath("/", "layout");
+}
+export async function saveWish(id: string, add: boolean) {
+  const user = await checkRole("customer", "wishlist");
+  if (!z.uuid().safeParse(id).success || typeof add !== "boolean")
+    return "Invalid style.";
+  try {
+    const db = await createClient(true);
+    const { error } = add
+      ? await db.from("wishlist_items").insert({ product_id: id })
+      : await db
+          .from("wishlist_items")
+          .delete()
+          .eq("product_id", id)
+          .eq("user_id", user.id);
+    if (error && error.code !== "23505")
+      return "This style could not be saved. Refresh and retry.";
+  } catch {
+    return "Wishlist unavailable. Please try again.";
   }
   revalidatePath("/", "layout");
   return "";

@@ -1,4 +1,6 @@
 "use server";
+import { mergeGuest } from "@/lib/shop/guest";
+import { returnPath } from "@/lib/shop/basket";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -82,7 +84,8 @@ export async function authenticate(
         email: address.data!,
         password: secret.data!,
         options: {
-          emailRedirectTo: callback(),
+          emailRedirectTo:
+            callback() + "?next=" + encodeURIComponent(returnPath(data.next)),
           data: { full_name: name.data },
         },
       });
@@ -116,7 +119,10 @@ export async function authenticate(
           return unavailable;
         return "This account cannot access this area. Use the correct sign-in page.";
       }
-      destination = home(identity.profile.role);
+      if (identity.profile.role === "customer") {
+        await mergeGuest(client);
+        destination = returnPath(data.next);
+      } else destination = home(identity.profile.role);
     }
   } catch {
     return unavailable;

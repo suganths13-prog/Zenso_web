@@ -1,3 +1,5 @@
+import { mergeGuest } from "@/lib/shop/guest";
+import { returnPath } from "@/lib/shop/basket";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { identify } from "@/lib/auth/get-user";
@@ -24,6 +26,10 @@ export async function GET(request: NextRequest) {
     if (!profile) {
       await client.auth.signOut({ scope: "local" });
       return go("/login?reason=inactive");
+    }
+    if (profile.role === "customer" && query.get("flow") !== "recovery") {
+      await mergeGuest(client);
+      return go(returnPath(query.get("next")));
     }
     return go(
       query.get("flow") === "recovery" ? "/reset-password" : home(profile.role),

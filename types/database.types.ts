@@ -750,6 +750,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null;
+          contact_phone: string | null;
           created_at: string;
           email: string | null;
           email_verified: boolean;
@@ -764,6 +765,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
+          contact_phone?: string | null;
           created_at?: string;
           email?: string | null;
           email_verified?: boolean;
@@ -777,6 +779,7 @@ export type Database = {
         };
         Update: {
           avatar_url?: string | null;
+          contact_phone?: string | null;
           created_at?: string;
           email?: string | null;
           email_verified?: boolean;
@@ -860,6 +863,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      wishlist_items: {
+        Row: {
+          created_at: string;
+          product_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          product_id: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          product_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wishlist_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -877,6 +914,11 @@ export type Database = {
         Args: { expected: string; reason: string; target: string };
         Returns: boolean;
       };
+      default_address: { Args: { target: string }; Returns: undefined };
+      edit_customer_bag: {
+        Args: { lines: Json; operation: string };
+        Returns: number;
+      };
       manage_account: {
         Args: {
           desired: Database["public"]["Enums"]["zenso_role"];
@@ -885,6 +927,13 @@ export type Database = {
           target: string;
         };
         Returns: undefined;
+      };
+      my_order_events: {
+        Args: { target: string };
+        Returns: {
+          created_at: string;
+          order_status: Database["public"]["Enums"]["fulfillment_state"];
+        }[];
       };
       save_catalog_product: { Args: { payload: Json }; Returns: string };
       set_inventory: {

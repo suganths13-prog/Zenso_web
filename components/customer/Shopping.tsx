@@ -13,20 +13,23 @@ import Link from "next/link";
 import type { Item } from "@/lib/catalog/read";
 import { available, price } from "@/lib/shop/filter";
 import { money } from "@/lib/catalog/schema";
-import { changeBag, subscribe } from "@/lib/shop/actions";
+import { saveWish, changeBag, subscribe } from "@/lib/shop/actions";
 import { useDrawer } from "@/hooks/useDrawer";
 
 const Shop = createContext({
   ids: [] as string[],
   customer: false,
+  saving: false,
   toggle: (_id: string) => {},
 });
 export function Shopping({
   customer,
+  wishes,
   children,
   active,
 }: {
   customer: boolean;
+  wishes: string[];
   children: React.ReactNode;
   active: string[];
 }) {
@@ -46,7 +49,15 @@ export function Shopping({
     window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
   }, []);
+  const [saving, startSave] = useTransition();
   function toggle(id: string) {
+    if (customer) {
+      startSave(async () => {
+        const error = await saveWish(id, !wishes.includes(id));
+        warn(error);
+      });
+      return;
+    }
     const next = ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
     set(next);
     try {
@@ -57,7 +68,12 @@ export function Shopping({
   }
   return (
     <Shop.Provider
-      value={{ customer, ids: ids.filter((i) => active.includes(i)), toggle }}
+      value={{
+        customer,
+        saving,
+        ids: (customer ? wishes : ids).filter((i) => active.includes(i)),
+        toggle,
+      }}
     >
       {warning && <p role="alert">{warning}</p>}
       {children}
@@ -78,11 +94,12 @@ export function WishLink() {
   );
 }
 function HeartButton({ p }: { p: Item }) {
-  const { ids, toggle } = useContext(Shop),
+  const { ids, toggle, saving } = useContext(Shop),
     saved = ids.includes(p.id);
   return (
     <button
       className="wish"
+      disabled={saving}
       type="button"
       aria-label={
         (saved ? "Remove from wishlist " : "Save to wishlist ") + p.name
@@ -125,10 +142,12 @@ export function Photo({
 export function BagButton({
   variant,
   delta,
+  member,
   children,
 }: {
   variant: string;
   delta: number;
+  member: boolean;
   children: React.ReactNode;
 }) {
   const [busy, start] = useTransition(),
@@ -138,9 +157,16 @@ export function BagButton({
       <button
         disabled={busy}
         className="bag-action"
+        aria-label={
+          delta === 1
+            ? "Increase quantity"
+            : delta === -1
+              ? "Decrease quantity"
+              : "Remove item"
+        }
         onClick={() =>
           start(async () => {
-            set(await changeBag(variant, delta));
+            set(await changeBag(variant, delta, false, member));
           })
         }
       >
@@ -150,63 +176,132 @@ export function BagButton({
     </span>
   );
 }
-export function Buy({ p }: { p: Item }) {
-  const variants = available(p),
-    [id, select] = useState(""),
-    v = variants.find((v) => v.id === id) ?? variants[0];
-  const { customer } = useContext(Shop);
+export function Buy({ p, move = false }: { p: Item; move?: boolean }) {
+  const live = available(p);
+  const [colour, choose] = useState(live[0]?.colour ?? "");
+  const [size, select] = useState("");
+  const [qty, count] = useState(1);
   const [busy, start] = useTransition(),
     [message, set] = useState("");
-  if (!v) return <p>Out of stock</p>;
+  const { customer, toggle } = useContext(Shop);
+  const variant = live.find((v) => v.colour === colour && v.size === size);
+  const limit = Math.min(999, variant?.stock_quantity ?? 1);
+  const amount = variant?.price_adjustment ?? 0;
+  const reset = () => {
+    count(1);
+    set("");
+  };
+  function add() {
+    if (!variant || !Number.isInteger(qty) || qty < 1 || qty > limit) {
+      set("Select an available size and quantity.");
+      return;
+    }
+    start(async () => {
+      const problem = await changeBag(variant.id, qty, move, customer);
+      if (!problem && move && !customer) toggle(p.id);
+      set(problem || "Added to bag");
+    });
+  }
   return (
-    <div className="buy">
-      <label>
-        Size and colour
-        <select
-          value={v.id}
-          onChange={(e) => {
-            select(e.target.value);
-            set("");
-          }}
-        >
-          {variants.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.size} · {opt.colour} —{" "}
-              {money(price(p, opt.price_adjustment))}
-            </option>
-          ))}
-        </select>
-      </label>
-      {customer ? (
-        <button
-          className="action"
-          disabled={busy}
-          onClick={() =>
-            start(async () => {
-              set((await changeBag(v.id, 1)) || "Added to bag");
-            })
-          }
-        >
-          <ShoppingBag size={17} />
-          {busy ? "Adding…" : "Add to cart"}
-        </button>
-      ) : (
-        <Link className="action" href="/login">
-          Sign in to add to cart
-        </Link>
-      )}
-      <div role="status">
-        {message}{" "}
-        {message === "Added to bag" && (
-          <Link className="underline" href="/cart">
-            View bag
-          </Link>
+    <div className="purchase">
+      <div className="buy-price">
+        {money(price(p, amount))}{" "}
+        {p.sale_price !== null && p.sale_price < p.base_price && (
+          <del>{money(p.base_price + amount)}</del>
         )}
       </div>
+      <small>SKU · {variant?.sku ?? p.sku}</small>
+      {!live.length ? (
+        <p>Out of stock</p>
+      ) : (
+        <>
+          <fieldset>
+            <legend>Colour</legend>
+            {[...new Set(p.variants.map((v) => v.colour))].map((c) => (
+              <button
+                key={c}
+                disabled={busy || !live.some((v) => v.colour === c)}
+                aria-pressed={colour === c}
+                onClick={() => {
+                  choose(c);
+                  select("");
+                  reset();
+                }}
+              >
+                {c}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset>
+            <legend>Size</legend>
+            {[...new Set(p.variants.map((v) => v.size))].map((s) => (
+              <button
+                key={s}
+                disabled={
+                  busy || !live.some((v) => v.size === s && v.colour === colour)
+                }
+                aria-pressed={size === s}
+                onClick={() => {
+                  select(s);
+                  reset();
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </fieldset>
+          <p>
+            {variant
+              ? variant.stock_quantity + " in stock"
+              : "Select a size to check stock"}
+          </p>
+          <div className="buy-row">
+            <div className="qty">
+              <button
+                disabled={busy || qty <= 1}
+                aria-label="Decrease quantity"
+                onClick={() => {
+                  count(qty - 1);
+                  set("");
+                }}
+              >
+                −
+              </button>
+              <output>{qty}</output>
+              <button
+                disabled={busy || qty >= limit}
+                aria-label="Increase quantity"
+                onClick={() => {
+                  count(qty + 1);
+                  set("");
+                }}
+              >
+                +
+              </button>
+            </div>
+            <button
+              className="action"
+              disabled={busy || !variant || qty > limit}
+              onClick={add}
+            >
+              <ShoppingBag size={18} />
+              {busy ? "Adding…" : move ? "Move to cart" : "Add to cart"}
+            </button>
+          </div>
+          <div role="status">
+            {message}{" "}
+            {message === "Added to bag" && (
+              <Link className="underline" href="/cart">
+                View bag
+              </Link>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
-export function Card({ p }: { p: Item }) {
+export function Card({ p, move = false }: { p: Item; move?: boolean }) {
   const modal = useDrawer(),
     live = available(p);
   const href = "/products/" + p.slug;
@@ -250,7 +345,7 @@ export function Card({ p }: { p: Item }) {
               modal.open();
             }}
           >
-            Add to cart
+            {move ? "Move to cart" : "Add to cart"}
           </button>
         )}
       </div>
@@ -259,18 +354,20 @@ export function Card({ p }: { p: Item }) {
           <X />
         </button>
         <h3>{p.name}</h3>
-        <QuickContent p={p} buy={buy} href={href} />
+        <QuickContent move={move} p={p} buy={buy} href={href} />
       </dialog>
     </article>
   );
 }
 function QuickContent({
+  move,
   p,
   buy,
   href,
 }: {
   p: Item;
   buy: boolean;
+  move: boolean;
   href: string;
 }) {
   return (
@@ -283,7 +380,7 @@ function QuickContent({
           <p>{p.short_description}</p>
         </>
       )}
-      <Buy p={p} />
+      <Buy p={p} move={move} />
       <Link href={href} className="underline">
         Full product details
       </Link>
@@ -297,7 +394,7 @@ export function Saved({ items }: { items: Item[] }) {
       {items
         .filter((p) => ids.includes(p.id))
         .map((p) => (
-          <Card key={p.id} p={p} />
+          <Card key={p.id} p={p} move />
         ))}
     </div>
   ) : (

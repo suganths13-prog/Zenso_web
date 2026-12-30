@@ -1,4 +1,5 @@
 import "@/styles/shop.css";
+import "@/styles/customer.css";
 import "@/styles/studio.css";
 import { storefront, bag } from "@/lib/shop/read";
 import { keywords } from "@/lib/shop/filter";
@@ -19,7 +20,11 @@ export default async function Shop({
   const instagram = process.env.ZENSO_INSTAGRAM_URL,
     contact = process.env.ZENSO_CONTACT_EMAIL;
   return (
-    <Shopping customer={!!cart?.customer} active={products.map((p) => p.id)}>
+    <Shopping
+      wishes={cart?.wishes ?? []}
+      customer={!!cart?.customer}
+      active={products.map((p) => p.id)}
+    >
       <Navbar
         count={cart?.items.reduce((a, i) => a + i.quantity, 0) ?? 0}
         groups={categories.map(({ name, slug }) => ({ name, slug }))}
