@@ -401,6 +401,10 @@ export type Database = {
         Row: {
           address_id: string | null;
           assigned_to: string | null;
+          checkout_key: string | null;
+          checkout_phone: string | null;
+          collected_at: string | null;
+          collected_by: string | null;
           created_at: string;
           customer_cancellation_reason: string | null;
           customer_email: string | null;
@@ -411,12 +415,21 @@ export type Database = {
           delivery_address: string | null;
           delivery_charge: number;
           discount: number;
+          gateway_method: string | null;
           id: string;
           order_number: string;
           order_status: Database["public"]["Enums"]["fulfillment_state"];
           payment_method: string;
           payment_status: Database["public"]["Enums"]["payment_state"];
+          razorpay_order_id: string | null;
+          razorpay_payment_id: string | null;
+          refund_amount: number | null;
+          refund_by: string | null;
+          refund_id: string | null;
+          refund_status: string | null;
           registered_at: string | null;
+          reserved_until: string | null;
+          restored_at: string | null;
           subtotal: number;
           total_amount: number | null;
           updated_at: string;
@@ -425,6 +438,10 @@ export type Database = {
         Insert: {
           address_id?: string | null;
           assigned_to?: string | null;
+          checkout_key?: string | null;
+          checkout_phone?: string | null;
+          collected_at?: string | null;
+          collected_by?: string | null;
           created_at?: string;
           customer_cancellation_reason?: string | null;
           customer_email?: string | null;
@@ -435,12 +452,21 @@ export type Database = {
           delivery_address?: string | null;
           delivery_charge?: number;
           discount?: number;
+          gateway_method?: string | null;
           id?: string;
           order_number?: string;
           order_status?: Database["public"]["Enums"]["fulfillment_state"];
           payment_method?: string;
           payment_status?: Database["public"]["Enums"]["payment_state"];
+          razorpay_order_id?: string | null;
+          razorpay_payment_id?: string | null;
+          refund_amount?: number | null;
+          refund_by?: string | null;
+          refund_id?: string | null;
+          refund_status?: string | null;
           registered_at?: string | null;
+          reserved_until?: string | null;
+          restored_at?: string | null;
           subtotal?: number;
           total_amount?: never;
           updated_at?: string;
@@ -448,6 +474,10 @@ export type Database = {
         Update: {
           address_id?: string | null;
           assigned_to?: string | null;
+          checkout_key?: string | null;
+          checkout_phone?: string | null;
+          collected_at?: string | null;
+          collected_by?: string | null;
           created_at?: string;
           customer_cancellation_reason?: string | null;
           customer_email?: string | null;
@@ -458,12 +488,21 @@ export type Database = {
           delivery_address?: string | null;
           delivery_charge?: number;
           discount?: number;
+          gateway_method?: string | null;
           id?: string;
           order_number?: string;
           order_status?: Database["public"]["Enums"]["fulfillment_state"];
           payment_method?: string;
           payment_status?: Database["public"]["Enums"]["payment_state"];
+          razorpay_order_id?: string | null;
+          razorpay_payment_id?: string | null;
+          refund_amount?: number | null;
+          refund_by?: string | null;
+          refund_id?: string | null;
+          refund_status?: string | null;
           registered_at?: string | null;
+          reserved_until?: string | null;
+          restored_at?: string | null;
           subtotal?: number;
           total_amount?: never;
           updated_at?: string;
@@ -484,10 +523,67 @@ export type Database = {
             referencedColumns: ["user_id"];
           },
           {
+            foreignKeyName: "orders_collected_by_fkey";
+            columns: ["collected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "orders_customer_id_fkey";
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_refund_by_fkey";
+            columns: ["refund_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payment_events: {
+        Row: {
+          actor: string | null;
+          created_at: string;
+          event_id: string;
+          event_type: string;
+          order_id: string;
+          reference: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor?: string | null;
+          created_at?: string;
+          event_id: string;
+          event_type: string;
+          order_id: string;
+          reference?: string | null;
+        };
+        Update: {
+          actor?: string | null;
+          created_at?: string;
+          event_id?: string;
+          event_type?: string;
+          order_id?: string;
+          reference?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_actor_fkey";
+            columns: ["actor"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_events_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
             referencedColumns: ["id"];
           },
         ];
@@ -914,10 +1010,25 @@ export type Database = {
         Args: { expected: string; reason: string; target: string };
         Returns: boolean;
       };
+      checkout_options: { Args: Record<PropertyKey, never>; Returns: Json };
+      collect_cod: { Args: { target: string }; Returns: undefined };
+      configure_checkout: {
+        Args: { cod: boolean; delivery: number };
+        Returns: undefined;
+      };
       default_address: { Args: { target: string }; Returns: undefined };
       edit_customer_bag: {
         Args: { lines: Json; operation: string };
         Returns: number;
+      };
+      gateway_change: {
+        Args: {
+          action: string;
+          details: Json;
+          event_key: string;
+          target: string;
+        };
+        Returns: boolean;
       };
       manage_account: {
         Args: {
@@ -934,6 +1045,18 @@ export type Database = {
           created_at: string;
           order_status: Database["public"]["Enums"]["fulfillment_state"];
         }[];
+      };
+      place_order: {
+        Args: {
+          buyer: string;
+          destination: string;
+          instructions: string;
+          method: string;
+          phone_number: string;
+          quote: Json;
+          token: string;
+        };
+        Returns: string;
       };
       save_catalog_product: { Args: { payload: Json }; Returns: string };
       set_inventory: {

@@ -58,7 +58,7 @@ export default async function Page({
           <details>
             <summary>Delivery information</summary>
             <p>
-              Shipping charges and estimated delivery dates have not been
+              Delivery charges are shown at checkout. Estimated dates are not
               published yet. You can save a delivery address in your account.
             </p>
           </details>

@@ -33,6 +33,7 @@ export function options(
     row.payment_method.toLowerCase(),
   );
   if (
+    !(row.payment_method === "razorpay" && row.payment_status !== "paid") &&
     index < 5 &&
     (row.payment_status === "paid" ||
       (row.payment_status === "pending" && (index < 3 || cod)))

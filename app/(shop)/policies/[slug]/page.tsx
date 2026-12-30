@@ -12,11 +12,11 @@ export default async function Page({
     ],
     terms: [
       "Terms and Conditions",
-      "The catalogue is open for browsing. Saving an item or adding it to a bag does not reserve stock or place an order. Checkout is not available yet.",
+      "The catalogue is open for browsing. Saving an item or adding it to a bag does not reserve stock or place an order. Payment availability is shown at checkout.",
     ],
     shipping: [
       "Shipping Policy",
-      "Shipping regions, charges and delivery times have not yet been published. Existing customers can check order status in My orders.",
+      "Delivery charges are shown before you place your order. Estimated delivery times are not yet available. Existing customers can check order status in My orders.",
     ],
     returns: [
       "Return Policy",

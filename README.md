@@ -30,7 +30,7 @@ Run `npm run dev` and visit http://localhost:3000. For production run `npm run b
 
 ## Database
 
-The existing ZENSO project has migrations 001–010 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
+The existing ZENSO project has migrations 001–011 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
 
 1. [Schema](supabase/migrations/001_initial_schema.sql) creates ten core tables plus minimal orders and system_settings records, constraints, indexes, profile sync and timestamp triggers. Access starts closed.
 2. [Role policies](supabase/migrations/002_rls_policies.sql) grants explicit privileges and defines session-aware RLS and restricted RPC functions. Keep zenso_private outside the exposed API schemas.
@@ -44,6 +44,8 @@ The existing ZENSO project has migrations 001–010 applied. Do not rerun them t
 9. [Customer shopping](supabase/migrations/009_customer_shopping.sql) adds wishlist ownership, contact phone, cart stock checks and address defaults.
 10. [Order events](supabase/migrations/010_customer_order_events.sql) exposes status and time to the order owner.
 
+11. [Checkout](supabase/migrations/011_checkout.sql) adds checkout, COD and payment reconciliation to the existing order tables. Run once with pg_cron available.
+
 ## Operating the order desk
 
 - Use the existing [owner bootstrap](supabase/first_super_admin.sql) only if no super admin exists. Have the employee register and verify their account. An administrator validates the identity and grants staff access with an employee code in /admin/staff.
@@ -51,17 +53,17 @@ The existing ZENSO project has migrations 001–010 applied. Do not rerun them t
 - Search by name, phone or order number, then select status, order date in India and sort direction. Apply filters or clear them. Each page has up to 12 orders.
 - Use View to inspect line items, totals, delivery information and history. Product images use stored catalog paths. An unavailable image shows a fallback. Orders retain name, size, colour and prices after catalog edits.
 - Confirm each step from pending → confirmed → processing → packed → shipped → delivered. Staff may cancel pending and confirmed orders. Admins may also cancel processing and packed orders. Paid orders must be refunded by a trusted payment system before cancellation. Failed and refunded payments block forward movement. Shipping and delivery require payment or cash on delivery. Delivered and cancelled orders are terminal.
-- No dashboard user can write the payment state. Order intake and payment verification must come from a trusted backend. There is no checkout or order creation form in this release. The future writer should supply the customer, owned address, payment method, validated subtotal, discounts, delivery charge and lines together in one transaction. The database computes totals and snapshots, but reconciliation of line sums with the submitted subtotal belongs to that writer.
+- Payment state is protected. Only an admin can record a delivered COD collection. Online payments require backend verification.
 - Run `node --test tests/orders.test.mjs` on Node 24 for filter construction and transition tests. Run [order database tests](supabase/tests/orders.sql) and [role regression tests](supabase/tests/roles.sql) separately in SQL Editor, in full. Both roll back. Use a staging environment for additional signed-in checks with real authorized accounts.
 
 ## Publishing a product
 
 1. Sign in at /admin/login with an active admin or super admin. In Categories, edit an initial category or add one. Its slug must be unique. Set display order, upload a category image and enable Active. A nonempty category must have its products reassigned before removal.
-2. Open /admin/products/new. Enter a name, unique SKU, category and base price in INR. Sale price, included tax percentage, tags and fabric details are optional. Tax is descriptive only. No checkout calculation is performed.
+2. Open /admin/products/new. Enter a name, unique SKU, category and base price in INR. Sale price, included tax percentage, tags and fabric details are optional. Tax is descriptive only. Tax is treated as included in listed prices.
 3. Choose an image view before selecting files. Use Earlier or Later to order them. The first image is the cover. Sizes and colours are independent. Add only the combinations you sell, each with a unique SKU and starting quantity. The storefront shows active variants and their adjusted prices. A product with no active stock shows Out of stock.
 4. Optionally choose a self-contained GLB or glTF 2.0 model. Include meshes and a scene and embed all buffers and textures. Preview is available after validation and saving on compatible browsers.
 5. Save inactive to keep a draft. Activate both category and product to publish. Check /collections, /products?category=YOUR-SLUG and /products/YOUR-PRODUCT-SLUG in a signed-out browser. Reload an already open page after a change. There is no realtime subscription.
-6. Adjust units and enter a reason in /admin/inventory. Check History for initial stock and adjustments. Changes in the product editor receive a default reason. Deleting a variant removes associated cart lines but preserves its audit snapshot. Stale product and inventory edits are rejected. A future order workflow should use a single database transaction with stock validation and idempotency. Checkout, payment processing and automatic inventory deduction remain outside this release.
+6. Adjust units and enter a reason in /admin/inventory. Check History for initial stock and adjustments. Changes in the product editor receive a default reason. Deleting a variant removes associated cart lines but preserves its audit snapshot. Stale product and inventory edits are rejected. Checkout deducts stock transactionally and blocks deletion of variants in open orders.
 
 ## Media and operations
 
@@ -150,5 +152,22 @@ Migrations 009 and 010 are already applied to ZENSO. No new secrets or storage b
 - The guest cart stores up to 40 unique variant IDs and quantities in a 30-day HTTP-only cookie. It never stores prices. Signing in merges matching variants by taking the larger quantity and limiting it to current availability. This makes retries safe. Unavailable entries are skipped. Failed imports can be retried in the cart.
 - Guest wishlists stay on the device. Signed-in customers have a separate Supabase wishlist. Moving a saved style into the authenticated cart is one database transaction.
 - Use /account/profile to edit contact details. The contact number is separate from the verified Supabase Auth phone. Address and order access is owner-only. The customer timeline omits internal actor details.
-- Totals use the current published catalogue and variant adjustments. Neither the bag nor wishlist reserves stock. The checkout button stays disabled until Part 8.
+- Totals use the current published catalogue and variant adjustments. Neither the bag nor wishlist reserves stock. Checkout rechecks the quote before placing the order.
 - Run npm run check, node --test tests/*.mjs, and npm run build. Run supabase/tests/shopping.sql in a single SQL Editor execution. Its isolated test rows are rolled back.
+
+## Part 8 · Checkout and test payments
+
+Migration 011 has already run on the linked project. Use the existing public Supabase variables and APP_URL. Set the following only in the server's private environment for online testing, then restart. Never commit values or use NEXT_PUBLIC prefixes.
+
+- RAZORPAY_KEY_ID must start with rzp_test_. Only this publishable identifier reaches Razorpay Checkout.
+- RAZORPAY_KEY_SECRET authenticates gateway API requests and verifies Checkout callbacks.
+- RAZORPAY_WEBHOOK_SECRET must match the separate test webhook secret.
+- SUPABASE_SERVICE_ROLE_KEY is used solely by server-side online checkout and reconciliation. Treat it as privileged and never share it.
+
+1. In the merchant's Razorpay Dashboard switch to Test Mode, generate test API keys, configure automatic capture and enable the merchant's supported payment options. Standard Checkout controls the actual method list. No UPI ID, bank details, customer prefill or merchant personal details are embedded in the code.
+2. Configure an HTTPS test webhook at the public app origin plus /api/razorpay/webhook. Subscribe to payment.captured, payment.failed, order.paid, refund.created, refund.processed and refund.failed. Match the secret above. A localhost URL cannot receive external events. Test delivery before accepting orders. Only the test key prefix is accepted. Production activation requires separate code and merchant approval.
+3. Admin → Orders → Checkout settings controls COD and the flat INR delivery charge. COD starts off, delivery starts at zero. Set a real rate explicitly. Admins can record a full COD collection after delivery. Assignment controls staff access. Treat all online orders as test records, including their impact on stock and reports. Do not dispatch them.
+4. A successful database transaction clears the bag and deducts units. Failed address, stock or quote checks leave the bag untouched. Pending online orders expire after 15 minutes via the zenso-reservations cron job, checked every minute. Payment failures and dismissals cancel unpaid orders. Cancelled purchases do not repopulate the cart. Late captures on cancelled orders stay cancelled for admin refund review.
+5. The backend checks the original gateway order ID, HMAC, captured status, currency and amount via Razorpay. The webhook uses the raw body signature and fetches current gateway state. Duplicate events cannot move stock twice. Check payment_events, order history, cron runs and the gateway dashboard when investigating interrupted requests.
+6. Open a paid order in Admin → Orders to request a full refund before shipping. The backend uses X-Refund-Idempotency. Use the same action to check or retry ambiguous results. Verified processed refunds cancel eligible orders and restore stock. No automated partial refunds, returns after dispatch or COD refunds. Resolve these with the merchant. Monitor failed deliveries of webhook events and reconcile delayed captures before dispatch.
+7. Run npm run check, npm run build and node --test tests/*.mjs. Run supabase/tests/checkout.sql in one SQL Editor execution to roll back all test records. Use a test deployment with merchant test credentials and isolated inventory to verify UPI, cards, delayed capture, failed checkout, dismissal, duplicate callbacks, signed webhook replay and refunds. Never use real payment credentials for these checks.

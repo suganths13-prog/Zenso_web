@@ -37,7 +37,7 @@ export function ProfileForm({
           name="contact_phone"
           defaultValue={phone}
           maxLength={16}
-          pattern="[+]?[0-9]{10,15}"
+          pattern="([+]?91)?[6-9][0-9]{9}"
         />
       </label>
       <small>Used for contact only. Your sign-in details stay the same.</small>
@@ -111,9 +111,9 @@ export function AddressForm({ row }: { row?: Address }) {
                     defaultValue={row?.[k] ?? ""}
                     pattern={
                       k === "phone"
-                        ? "[+]?[0-9]{10,15}"
+                        ? "([+]?91)?[6-9][0-9]{9}"
                         : k === "pincode"
-                          ? "[0-9]{6}"
+                          ? "[1-9][0-9]{5}"
                           : undefined
                     }
                     maxLength={k === "pincode" ? 6 : 120}

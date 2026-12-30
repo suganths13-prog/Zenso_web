@@ -1,3 +1,7 @@
+import { Configuration } from "@/components/checkout/PaymentAdmin";
+import { enabled } from "@/lib/checkout/gateway";
+import { settings } from "@/lib/checkout/validation";
+import { createClient } from "@/lib/supabase/server";
 import { OrderList, People } from "@/components/shared/Orders";
 import type { Query } from "@/lib/orders/read";
 import Directory from "@/components/admin/Directory";
@@ -24,6 +28,12 @@ export default async function Page({
     "products",
     "clothing-rack",
   ].includes(section);
+  const paymentSettings =
+    section === "orders"
+      ? settings.parse(
+          (await (await createClient()).rpc("checkout_options")).data,
+        )
+      : null;
   const query = await searchParams;
   const q = query.q ?? "";
   const title =
@@ -46,6 +56,9 @@ export default async function Page({
                 : "Demo data"}
         </span>
       </header>
+      {paymentSettings && (
+        <Configuration {...paymentSettings} online={enabled()} />
+      )}
       {section === "orders" ? (
         <OrderList area="admin" query={query} />
       ) : section === "customers" ? (

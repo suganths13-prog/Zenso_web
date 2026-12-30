@@ -139,13 +139,19 @@ export default async function Cart() {
                 <b>{money(net / 100)}</b>
               </div>
               <small>Available items only. Delivery charges excluded.</small>
-              <button disabled className="action w-full justify-center my-4">
-                Proceed to checkout
-              </button>
-              <p>
-                Checkout is not available yet. Items in your bag are not
-                reserved.
-              </p>
+              {net > 0 && !pending && lines.every((l) => l.match?.valid) ? (
+                <Link
+                  className="action w-full justify-center my-4"
+                  href="/checkout"
+                >
+                  Proceed to checkout
+                </Link>
+              ) : (
+                <p>
+                  Resolve unavailable items and check the total to continue.
+                </p>
+              )}
+              <p>Your bag does not reserve stock.</p>
             </aside>
           </div>
         )}

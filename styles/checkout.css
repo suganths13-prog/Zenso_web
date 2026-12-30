@@ -1,0 +1,84 @@
+.checkout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 54px);
+  align-items: start;
+}
+.checkout-grid article,
+.checkout-pay {
+  padding: clamp(18px, 2.6vw, 44px);
+  border: 1px solid #e4e1df;
+  background: white;
+  width: 100%;
+  margin-bottom: 22px;
+  overflow-wrap: anywhere;
+}
+.boutique .checkout-grid h2 {
+  font-size: clamp(23px, 2.2vw, 38px);
+  margin-bottom: 22px;
+}
+.checkout summary {
+  cursor: pointer;
+  color: var(--color-cherry);
+  margin: 14px 0;
+}
+.checkout .address-card {
+  padding: 12px 0;
+  border: none;
+  border-bottom: 1px solid var(--color-light);
+}
+.checkout input[type="radio"] {
+  display: inline-block;
+  accent-color: var(--color-cherry);
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+}
+.checkout textarea {
+  display: block;
+  padding: 14px;
+  width: 100%;
+  font-weight: 400;
+  margin-top: 10px;
+  border: 1px solid var(--color-light);
+}
+.checkout-line {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.checkout-line .frame {
+  flex: none;
+  width: 68px;
+}
+.checkout-line b {
+  margin-left: auto;
+}
+.checkout .personal {
+  padding: 0;
+  border: 0;
+}
+.checkout [role="alert"] {
+  color: var(--color-cherry);
+}
+.checkout-pay small {
+  display: block;
+  font-weight: 400;
+  margin: 8px 0;
+}
+.checkout-pay .action {
+  margin: 12px 0;
+  width: 100%;
+  justify-content: center;
+}
+.checkout-pay button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (max-width: 860px) {
+  .checkout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

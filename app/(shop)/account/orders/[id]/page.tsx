@@ -19,7 +19,7 @@ export default async function Order({
   )
     .from("orders")
     .select(
-      "id,order_number,created_at,updated_at,order_status,payment_status,payment_method,customer_cancellation_reason,delivery_address,subtotal,discount,delivery_charge,total_amount,order_items(id,product_name_snapshot,quantity,size,color,unit_price,total_price)",
+      "id,order_number,created_at,updated_at,order_status,payment_status,payment_method,refund_status,refund_amount,customer_cancellation_reason,delivery_address,subtotal,discount,delivery_charge,total_amount,order_items(id,product_name_snapshot,quantity,size,color,unit_price,total_price)",
     )
     .eq("id", id)
     .eq("customer_id", user.id)
@@ -63,6 +63,12 @@ export default async function Order({
         {title(o.payment_method)} · {title(o.payment_status)}
       </p>
       <p>{o.delivery_address}</p>
+      {o.refund_status && (
+        <p>
+          Refund · {title(o.refund_status)}{" "}
+          {o.refund_amount && money(o.refund_amount)}
+        </p>
+      )}
       <h2>Order status</h2>
       <ol>
         {events.map((h) => (

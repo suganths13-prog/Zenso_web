@@ -48,7 +48,7 @@ export function resolveLine(products: Item[], item: Line) {
 }
 export function returnPath(v: unknown) {
   return typeof v === "string" &&
-    /^\/(?:cart|wishlist|orders|account(?:\/(?:profile|addresses|wishlist|orders(?:\/[a-f0-9-]{36})?))?|products\/[a-z0-9-]+)$/.test(
+    /^\/(?:checkout|cart|wishlist|orders|account(?:\/(?:profile|addresses|wishlist|orders(?:\/[a-f0-9-]{36})?))?|products\/[a-z0-9-]+)$/.test(
       v,
     )
     ? v

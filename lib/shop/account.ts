@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 const phone = z
   .string()
   .trim()
-  .regex(/^[+]?\d{10,15}$/);
+  .regex(/^(?:[+]?91)?[6-9]\d{9}$/);
 const required = z.string().trim().min(1).max(120);
 const optional = z.string().trim().max(160);
 const address = z.object({
@@ -22,7 +22,7 @@ const address = z.object({
   pincode: z
     .string()
     .trim()
-    .regex(/^\d{6}$/),
+    .regex(/^[1-9]\d{5}$/),
 });
 const failure = "Unable to save this change. Refresh and try again.";
 export async function updateProfile(_: string, form: FormData) {
@@ -31,7 +31,7 @@ export async function updateProfile(_: string, form: FormData) {
     .object({ full_name: required, contact_phone: phone.or(z.literal("")) })
     .safeParse(Object.fromEntries(form));
   if (!data.success)
-    return "Enter your name and a valid 10–15 digit phone number, or leave phone blank.";
+    return "Enter your name and a valid Indian mobile number, or leave phone blank.";
   try {
     const { error } = await (
       await createClient(true)
@@ -43,6 +43,7 @@ export async function updateProfile(_: string, form: FormData) {
       .single();
     if (error) return failure;
     revalidatePath("/account", "layout");
+    revalidatePath("/checkout");
     return "Profile saved.";
   } catch {
     return failure;
@@ -88,6 +89,7 @@ export async function changeAddress(_: string, form: FormData) {
       if (error) return failure;
     }
     revalidatePath("/account", "layout");
+    revalidatePath("/checkout");
     return input.op === "delete"
       ? "Address removed."
       : input.op === "default"

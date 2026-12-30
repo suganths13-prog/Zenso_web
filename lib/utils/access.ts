@@ -14,7 +14,7 @@ export const sections = {
     "reports",
     "settings",
   ],
-  customer: ["account", "orders", "cart"],
+  customer: ["account", "orders", "cart", "checkout"],
 } as const;
 export function mayAccess(role: Role | null, area: Area, section?: string) {
   if (section && !sections[area].some((x) => x === section)) return false;
