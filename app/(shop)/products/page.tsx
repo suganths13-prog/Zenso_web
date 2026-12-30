@@ -1,8 +1,13 @@
-import Edit from "@/components/customer/Edit";
+import { Listing } from "@/components/customer/Edit";
+import type { Params } from "@/lib/shop/filter";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<Params>;
 }) {
-  return <Edit mode="products" slug={(await searchParams).category} />;
+  return (
+    <div className="boutique">
+      <Listing params={await searchParams} />
+    </div>
+  );
 }

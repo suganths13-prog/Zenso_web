@@ -255,6 +255,25 @@ export type Database = {
           },
         ];
       };
+      newsletter_subscriptions: {
+        Row: {
+          created_at: string;
+          email: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email: string;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          id?: string;
+        };
+        Relationships: [];
+      };
       order_items: {
         Row: {
           color: string;
@@ -876,6 +895,14 @@ export type Database = {
           variant: string;
         };
         Returns: undefined;
+      };
+      subscribe_newsletter: { Args: { address: string }; Returns: undefined };
+      top_styles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          position_no: number;
+          style_id: string;
+        }[];
       };
     };
     Enums: {

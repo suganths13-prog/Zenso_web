@@ -1,3 +1,4 @@
+import { Buy, HeartButton } from "@/components/customer/Shopping";
 import { readCatalog } from "@/lib/catalog/read";
 import { Preview } from "@/components/catalog/Shared";
 import { notFound } from "next/navigation";
@@ -18,6 +19,8 @@ export default async function Page({
       />
       <div>
         <h1>{p.name}</h1>
+        <HeartButton p={p} />
+        <Buy p={p} />
         <p className="my-8 whitespace-pre-line">{p.description}</p>
         {Object.entries({
           Material: p.material,

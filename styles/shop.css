@@ -1,0 +1,608 @@
+.z-nav {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--color-soft);
+  height: 78px;
+  padding: 0 5%;
+  gap: 1rem;
+}
+.z-nav .word,
+.z-foot .word {
+  font-size: 30px;
+  letter-spacing: 0.16em;
+}
+.z-nav .wide-nav,
+.z-icons,
+.drop > a,
+.campaign-actions,
+.campaign-actions a,
+.slider,
+.slide-arrows,
+.z-heading,
+.z-heading a,
+.tile > div:last-of-type,
+.bag-row {
+  display: flex;
+  align-items: center;
+}
+.z-nav .wide-nav {
+  gap: clamp(18px, 2.25vw, 48px);
+  font-size: 14px;
+  height: 100%;
+}
+.z-nav .wide-nav a {
+  white-space: nowrap;
+}
+.z-icons {
+  gap: clamp(16px, 1.75vw, 32px);
+}
+.z-icons svg {
+  width: 22px;
+  height: 22px;
+}
+.z-nav .hamb {
+  display: none;
+}
+.drop,
+.drop > a {
+  height: 100%;
+  gap: 5px;
+}
+.drop {
+  position: relative;
+}
+.drop > div {
+  position: absolute;
+  top: 100%;
+  left: -24px;
+  display: grid;
+  width: 370px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  background: var(--color-soft);
+  padding: 24px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: 0.2s;
+}
+.drop:hover > div,
+.drop:focus-within > div {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+.z-search {
+  border: none;
+  background: none;
+  padding: 0;
+  margin-bottom: 24px;
+}
+.campaign {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  background: #372c23;
+  color: white;
+  height: clamp(530px, 44vw, 850px);
+  padding: 0 6.8%;
+}
+.campaign > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 6%;
+}
+.campaign:not(.slide0) > img {
+  max-width: 54%;
+  margin-left: auto;
+  object-position: center 27%;
+}
+.campaign:not(.slide0):before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #30271f 46%, transparent 65%);
+  z-index: -1;
+}
+.campaign .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.26em;
+}
+.campaign .eyebrow:before {
+  background: #c0c0c0;
+  width: 42px;
+}
+.boutique .campaign h1 {
+  font:
+    normal clamp(62px, 6.6vw, 148px)/0.98 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 23px 0 18px;
+}
+.campaign p {
+  font-size: clamp(15px, 1.15vw, 21px);
+  color: #f5f3f1;
+}
+.campaign-actions {
+  margin-top: 34px;
+  gap: 32px;
+}
+.campaign-actions a,
+.z-heading a,
+.combo span,
+.newsletter button {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  gap: 13px;
+}
+.campaign-actions a:first-child,
+.newsletter button {
+  background: var(--color-cherry);
+  color: white;
+  padding: 18px 26px;
+}
+.campaign-actions a:first-child:hover,
+.newsletter button:hover {
+  background: var(--color-deep);
+}
+.campaign-actions a + a {
+  padding: 6px 0;
+  border-bottom: 1px solid;
+}
+.campaign-actions a + a:hover {
+  color: #ddd;
+}
+.slider,
+.slide-arrows {
+  position: absolute;
+  bottom: 32px;
+  gap: 14px;
+}
+.slider {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #ddd;
+  bottom: 40px;
+}
+.slider span {
+  font-weight: 800;
+  color: white;
+}
+.slider div {
+  width: 108px;
+  height: 2px;
+  background: #ffffff45;
+  position: relative;
+}
+.slider i {
+  position: absolute;
+  height: 100%;
+  width: 33.3333%;
+  background: white;
+  transition: left 0.35s;
+}
+.slide-arrows {
+  right: 5%;
+  gap: 10px;
+}
+.slide-arrows button {
+  border-radius: 50%;
+  border: 1px solid #ffffffa1;
+  padding: 11px;
+  background: #10101024;
+}
+.slide-arrows button:hover {
+  background: var(--color-soft);
+  color: var(--color-ink);
+}
+.boutique > section:not(.campaign),
+.newsletter {
+  padding: clamp(40px, 4vw, 80px) 5%;
+}
+.boutique h1,
+.boutique h2 {
+  font:
+    normal clamp(32px, 3.1vw, 68px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.boutique h1 {
+  margin-bottom: 30px;
+}
+.z-heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.z-heading a {
+  color: var(--color-cherry);
+  gap: 10px;
+}
+.z-grid,
+.z-rail,
+.looks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 1.5vw;
+}
+.z-rail {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 18.8%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-metal) transparent;
+}
+.tile {
+  scroll-snap-align: start;
+}
+.frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3/4;
+  background: #e7e3de;
+}
+.frame img {
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.frame:hover img {
+  transform: scale(1.035);
+}
+.sprite {
+  position: absolute;
+  width: 400%;
+  height: 300%;
+  transform: scale(1.016);
+  transform-origin: var(--tile-origin, center);
+}
+.sprite img {
+  object-fit: fill;
+  transform: none !important;
+}
+.tile .frame {
+  transition: filter 0.25s;
+}
+.tile:hover .frame {
+  filter: brightness(0.89);
+}
+.tile > div:last-of-type,
+.looks .frame {
+  margin-bottom: 6px;
+}
+.tile > div:last-of-type {
+  margin-top: 14px;
+  justify-content: space-between;
+}
+.tile,
+.looks a,
+.style-card h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.tile small,
+.style-card p {
+  color: #666;
+  font-size: 13px;
+  font-weight: 450;
+}
+.no-photo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #504948;
+  font-size: 13px;
+}
+.combo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--color-ink);
+  color: white;
+  align-items: center;
+}
+.combo .frame {
+  aspect-ratio: 1.65;
+}
+.combo .frame img {
+  object-position: 50% 25%;
+}
+.combo > div + div {
+  padding: 8% 12%;
+}
+.combo small {
+  letter-spacing: 0.2em;
+}
+.combo h2 {
+  margin: 20px 0;
+}
+.combo span {
+  display: inline-block;
+  margin-top: 26px;
+  border-bottom: 1px solid;
+}
+.newsletter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #ebe8e5;
+}
+.newsletter p {
+  margin-top: 10px;
+}
+.newsletter form {
+  padding: 0;
+  background: none;
+  border: none;
+}
+.newsletter input {
+  margin: 0;
+  border: 0;
+  background: white;
+  min-width: 0;
+  padding: 14px;
+}
+footer.z-foot {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  align-items: start;
+  padding: 58px 5%;
+}
+.z-foot > div {
+  display: grid;
+  gap: 10px;
+  color: #ccc;
+}
+.z-foot b,
+.z-foot .word,
+.z-foot a:hover {
+  color: white;
+}
+.z-foot b {
+  margin-bottom: 6px;
+}
+.listing form {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 15px;
+  padding: 20px;
+}
+.listing label {
+  margin: 0;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.listing select,
+.buy select,
+.listing input {
+  background: white;
+  border: 1px solid var(--color-light);
+  padding: 10px;
+  margin-top: 8px;
+  width: 100%;
+  height: 44px;
+  border-radius: 0;
+  font-weight: 400;
+}
+.listing .action {
+  padding: 11px 18px;
+}
+.listing form a {
+  line-height: 44px;
+}
+.style-card h3 {
+  margin: 14px 0 4px;
+}
+.style-card button:not(.wish, .action),
+.bag-action {
+  color: var(--color-cherry);
+  text-decoration: underline;
+  font-weight: 700;
+  font-size: 13px;
+}
+.wish {
+  border-radius: 50%;
+  padding: 10px;
+  background: white;
+  color: var(--color-cherry);
+}
+.frame .wish {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+.frame small {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: var(--color-ink);
+  color: white;
+  padding: 5px;
+  font-size: 11px;
+}
+.bag-row {
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-light);
+  padding: 15px 0;
+}
+.bag-row .frame {
+  width: 76px;
+}
+.bag-action {
+  padding: 8px;
+}
+@media (max-width: 1040px) {
+  .z-nav .wide-nav {
+    display: none;
+  }
+  .z-nav .hamb {
+    display: block;
+  }
+  .z-nav .hamb + a {
+    margin-right: auto;
+  }
+  .z-rail {
+    grid-auto-columns: 28%;
+  }
+  .boutique .campaign h1 {
+    font-size: 7vw;
+  }
+  .campaign-actions {
+    gap: 18px;
+  }
+  .campaign-actions a {
+    font-size: 10px;
+  }
+  .campaign-actions a:first-child {
+    padding: 15px;
+  }
+  .z-grid,
+  .looks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .looks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .z-nav {
+    height: 64px;
+    gap: 10px;
+    padding: 0 4%;
+  }
+  .z-nav .word {
+    font-size: clamp(17px, 5.4vw, 24px);
+  }
+  .z-icons {
+    gap: clamp(10px, 3.6vw, 22px);
+  }
+  .z-icons svg {
+    width: 19px;
+    height: 20px;
+  }
+  .campaign {
+    height: clamp(560px, 143vw, 740px);
+    align-items: end;
+    padding: 0 5% 94px;
+  }
+  .campaign > img,
+  .campaign:not(.slide0) > img {
+    max-width: 100%;
+    object-position: 79% top;
+  }
+  .campaign:before,
+  .campaign:not(.slide0):before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 23%, #10101075 56%, #101010bd 88%);
+    z-index: -1;
+  }
+  .boutique .campaign h1 {
+    font-size: clamp(40px, 11.6vw, 76px);
+    margin: 16px 0;
+  }
+  .campaign p {
+    font-size: 13px;
+  }
+  .campaign .eyebrow {
+    font-size: 9px;
+  }
+  .campaign-actions {
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .campaign-actions a {
+    font-size: clamp(8px, 2.36vw, 11px);
+    gap: 6px;
+  }
+  .campaign-actions a:first-child {
+    padding: 14px 12px;
+  }
+  .slider {
+    bottom: 32px;
+  }
+  .slide-arrows {
+    bottom: 22px;
+  }
+  .slide-arrows button {
+    padding: 8px;
+  }
+  .z-grid,
+  .looks,
+  footer.z-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+  .z-rail {
+    grid-auto-columns: 43%;
+    gap: 12px;
+  }
+  .z-heading h2 {
+    font-size: clamp(24px, 6vw, 32px);
+  }
+  .z-heading a {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    gap: 4px;
+  }
+  .z-heading {
+    margin-bottom: 20px;
+  }
+  .tile,
+  .looks a {
+    font-size: 14px;
+  }
+  .combo {
+    grid-template-columns: 1fr;
+  }
+  .combo > div + div {
+    padding: 32px 5%;
+  }
+  .newsletter {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .newsletter button {
+    padding: 14px;
+  }
+  .z-foot > div:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 800px) {
+  @supports (animation-timeline: view()) {
+    .boutique > section:not(.campaign),
+    .combo {
+      animation: rise both linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0.35;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boutique *,
+  .z-nav * {
+    transition: none !important;
+  }
+}

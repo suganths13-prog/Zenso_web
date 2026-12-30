@@ -1,77 +1,265 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { readCatalog } from "@/lib/catalog/read";
-import { Picture, Price } from "@/components/catalog/Shared";
-export default async function Edit({
-  mode = "home",
-  slug,
+import Image from "next/image";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { notFound } from "next/navigation";
+import { storefront, selections } from "@/lib/shop/read";
+import { filter, field, type Params } from "@/lib/shop/filter";
+import { Card, Photo } from "./Shopping";
+
+const tiles = [
+  "shirts",
+  "t-shirts",
+  "oversized-t-shirts",
+  "polo-t-shirts",
+  "jeans",
+  "formal-pants",
+  "cotton-pants",
+  "cargos",
+  "hoodies",
+  "jackets",
+  "shorts",
+  "combo-collections",
+];
+export function Heading({
+  children,
+  href,
+  label = "View all",
 }: {
-  mode?: "home" | "collections" | "products";
-  slug?: string;
+  children: React.ReactNode;
+  href: string;
+  label?: string;
 }) {
-  const { products, categories } = await readCatalog();
-  const home = mode === "home",
-    listing = mode === "products",
-    Heading = home ? "h2" : "h1";
-  const cat = categories.find((c) => c.slug === slug);
-  const rows = products.filter((p) => !slug || p.category_id === cat?.id);
   return (
-    <section className="edit">
-      <div className="flex justify-between items-center mb-7">
-        <Heading>
-          {home
-            ? "Shop by category"
-            : listing
-              ? (cat?.name ?? "Products")
-              : "Collections"}
-        </Heading>
-        {(!listing || slug) && (
-          <Link
-            className="flex items-center gap-2 text-sm font-semibold"
-            href={home ? "/collections" : "/products"}
-          >
-            View all <ArrowRight size={17} />
+    <div className="z-heading">
+      <h2>{children}</h2>
+      <Link href={href}>
+        {label}
+        <ArrowRight size={17} />
+      </Link>
+    </div>
+  );
+}
+export async function Categories({ rail = false }: { rail?: boolean }) {
+  const { products, categories, offline } = await storefront();
+  if (offline)
+    return (
+      <p role="alert">
+        Collections are temporarily unavailable. Please reload in a moment.
+      </p>
+    );
+  return (
+    <div className={rail ? "z-rail" : "z-grid"}>
+      {categories.map((c) => {
+        const index = tiles.indexOf(c.slug);
+        return (
+          <Link key={c.id} className="tile" href={"/collections/" + c.slug}>
+            <div className="frame">
+              <Photo
+                src={c.image_url}
+                alt={c.name}
+                fallback={
+                  index < 0 ? (
+                    <span className="no-photo">ZENSO</span>
+                  ) : (
+                    <div
+                      className="sprite"
+                      style={{
+                        transformOrigin:
+                          ((index % 4) + 0.5) * 25 +
+                          "% " +
+                          ((Math.floor(index / 4) + 0.5) * 100) / 3 +
+                          "%",
+                        left: -(index % 4) * 100 + "%",
+                        top: -Math.floor(index / 4) * 100 + "%",
+                      }}
+                    >
+                      <Image
+                        fill
+                        sizes="(max-width:700px) 170vw, 100vw"
+                        src="/edits.webp"
+                        alt=""
+                      />
+                    </div>
+                  )
+                }
+              />
+            </div>
+            <div>
+              {c.name}
+              <ArrowUpRight size={17} />
+            </div>
+            {!rail && (
+              <small>
+                {products.filter((p) => p.category_id === c.id).length} styles
+              </small>
+            )}
           </Link>
+        );
+      })}
+      {!categories.length && <p>No active collections yet.</p>}
+    </div>
+  );
+}
+export async function Gallery() {
+  const { categories } = await storefront();
+  return (
+    <div className="looks">
+      {[
+        ["Streetwear", "oversized-t-shirts", "/pair.webp"],
+        ["Casual layers", "jackets", "/515.webp"],
+        ["Modern tailoring", "formal-pants", "/pair.webp"],
+        ["Warm weather", "polo-t-shirts", "/0.webp"],
+      ].map(([label, slug, src], i) => (
+        <Link
+          key={slug}
+          href={
+            categories.some((c) => c.slug === slug)
+              ? "/collections/" + slug
+              : "/collections"
+          }
+        >
+          <div className="frame">
+            <Image
+              src={src}
+              fill
+              sizes="(max-width:700px) 50vw,25vw"
+              style={{
+                objectPosition: i === 0 ? "left" : i === 2 ? "right" : "center",
+              }}
+              alt={label}
+            />
+          </div>
+          {label} ↗
+        </Link>
+      ))}
+    </div>
+  );
+}
+export async function Listing({
+  slug,
+  params,
+}: {
+  slug?: string;
+  params: Params;
+}) {
+  const catalog = await storefront();
+  if (catalog.offline)
+    return (
+      <p role="alert">The catalogue is unavailable. Reload to try again.</p>
+    );
+  const { categories, products } = catalog;
+  const category = categories.find((c) => c.slug === slug);
+  if (slug && !category) notFound();
+  const edit = field(params, "edit"),
+    best = edit === "best",
+    fresh = edit === "new";
+  const picks = best || fresh ? await selections() : null;
+  const pool = picks ? (fresh ? picks.arrivals : picks.best) : products;
+  const get = (key: string) => field(params, key);
+  const rows = filter(
+    { ...catalog, products: pool },
+    {
+      ...params,
+      category: slug || get("category"),
+      sort: get("sort") || (best ? "rank" : "featured"),
+    },
+  );
+  const variants = pool.flatMap((p) => p.variants);
+  const select = (
+    name: string,
+    label: string,
+    values: string[][],
+    value = get(name),
+  ) => (
+    <label>
+      {label}
+      <select name={name} defaultValue={value}>
+        {values.map(([v, l]) => (
+          <option value={v} key={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <section className="listing">
+      <h1>
+        {category?.name ??
+          (fresh ? "New Arrivals" : best ? picks?.label : "Shop all")}
+      </h1>
+      {category?.description && <p>{category.description}</p>}
+      <form action="/products" key={JSON.stringify(params)}>
+        {edit && <input type="hidden" name="edit" value={edit} />}
+        <label>
+          Search
+          <input
+            type="search"
+            name="q"
+            defaultValue={get("q")}
+            placeholder="Name or SKU"
+          />
+        </label>
+        {select(
+          "category",
+          "Category",
+          [["", "All categories"], ...categories.map((c) => [c.slug, c.name])],
+          slug || get("category"),
         )}
-      </div>
-      {cat?.description && <p className="mb-6">{cat.description}</p>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
-        {listing
-          ? rows.map((p) => (
-              <Link href={"/products/" + p.slug} key={p.id}>
-                <div className="photo">
-                  <Picture src={p.images[0]?.image_url} alt={p.name} />
-                </div>
-                <h3 className="mt-3 font-semibold">{p.name}</h3>
-                <Price p={p} />
-                <small>
-                  {p.variants.some((v) => v.stock_quantity > 0)
-                    ? "In stock"
-                    : "Out of stock"}
-                </small>
-              </Link>
-            ))
-          : (home ? categories.slice(0, 4) : categories).map((c) => (
-              <Link href={"/products?category=" + c.slug} key={c.id}>
-                <div className="photo">
-                  <Picture
-                    src={
-                      c.image_url ||
-                      products.find((p) => p.category_id === c.id)?.images[0]
-                        ?.image_url
-                    }
-                    alt={c.name}
-                  />
-                </div>
-                <div className="flex justify-between items-center mt-3 font-semibold">
-                  {c.name}
-                  <ArrowUpRight size={18} />
-                </div>
-              </Link>
-            ))}
-      </div>
-      {(listing ? !rows.length : !categories.length) && (
-        <p>New styles are coming soon.</p>
+        {["min", "max"].map((n) => (
+          <label key={n}>
+            {n === "min" ? "Min" : "Max"} ₹
+            <input
+              name={n}
+              type="number"
+              min="0"
+              step=".01"
+              defaultValue={get(n)}
+            />
+          </label>
+        ))}
+        {(["size", "colour"] as const).map((n) =>
+          select(n, n === "size" ? "Size" : "Colour", [
+            ["", "All"],
+            ...[...new Set(variants.map((v) => v[n]))].map((v) => [v, v]),
+          ]),
+        )}
+        {select("stock", "Availability", [
+          ["", "All"],
+          ["in", "In stock"],
+          ["out", "Out of stock"],
+        ])}
+        {select("sort", "Sort by", [
+          ...(best ? [["rank", "Collection order"]] : []),
+          ["featured", "Featured"],
+          ["new", "Newest"],
+          ["low", "Price ↑"],
+          ["high", "Price ↓"],
+        ])}
+        <button className="action">Apply filters</button>
+        <Link href="/products" className="underline">
+          Clear
+        </Link>
+      </form>
+      <p className="my-5">
+        {rows.length} {rows.length === 1 ? "product" : "products"}
+        {get("q") && " for “" + get("q") + "”"}
+      </p>
+      {rows.length ? (
+        <div className="z-grid">
+          {rows.map((p) => (
+            <Card p={p} key={p.id} />
+          ))}
+        </div>
+      ) : (
+        <p>
+          {pool.length || get("q")
+            ? "No matching styles. Try another search or clear your filters."
+            : "No styles available in this collection yet."}{" "}
+          <Link href="/lookbook" className="underline">
+            Explore lookbook
+          </Link>
+        </p>
       )}
     </section>
   );

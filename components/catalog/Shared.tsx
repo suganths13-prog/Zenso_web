@@ -3,8 +3,15 @@ import { createElement, useState } from "react";
 import { Shirt } from "lucide-react";
 import { money, discount, type Product } from "@/lib/catalog/schema";
 export function Picture({ src, alt }: { src?: string | null; alt: string }) {
-  return src ? (
-    <img src={src} alt={alt} />
+  const [missing, setMissing] = useState("");
+  return src && src !== missing ? (
+    <img
+      loading="lazy"
+      decoding="async"
+      src={src}
+      alt={alt}
+      onError={() => setMissing(src)}
+    />
   ) : (
     <div className="placeholder">
       <Shirt size={30} strokeWidth={1} />

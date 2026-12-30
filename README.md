@@ -30,7 +30,7 @@ Run `npm run dev` and visit http://localhost:3000. For production run `npm run b
 
 ## Database
 
-The existing ZENSO project has migrations 001–006 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
+The existing ZENSO project has migrations 001–008 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
 
 1. [Schema](supabase/migrations/001_initial_schema.sql) creates ten core tables plus minimal orders and system_settings records, constraints, indexes, profile sync and timestamp triggers. Access starts closed.
 2. [Role policies](supabase/migrations/002_rls_policies.sql) grants explicit privileges and defines session-aware RLS and restricted RPC functions. Keep zenso_private outside the exposed API schemas.
@@ -39,6 +39,8 @@ The existing ZENSO project has migrations 001–006 applied. Do not rerun them t
 
 5. [Order management](supabase/migrations/005_order_management.sql) extends orders and creates order_items and order_status_history. On an instance at 004, back up the database, open SQL Editor → New query, paste the entire file and run it once as the project owner. Apply before updating the server. Existing dispatched rows become shipped. Older rows receive a migration baseline, with no invented history. Check that RLS is enabled on all three order tables. No new environment variables or buckets are needed.
 6. [Customer cancellation](supabase/migrations/006_customer_cancellation.sql) runs once after 005. Customers can cancel their own pending or confirmed orders after entering a reason (1–500 characters) and confirming in My orders. Paid orders require a verified refund first. The database records the reason with the status change. Run supabase/tests/customer_cancellation.sql as one rollback-only test.
+7. [Storefront](supabase/migrations/007_storefront.sql) adds the newsletter and ranked product functions.
+8. [Storefront permissions](supabase/migrations/008_storefront_permissions.sql) binds both anonymous functions without opening private schema access.
 
 ## Operating the order desk
 
@@ -119,3 +121,13 @@ Public registration always creates a customer. Only authenticated administrators
 ### Removed
 
 - `services/demo.ts`
+
+## Part 5 · Storefront
+
+Use the existing environment and start with `npm ci` and `npm run dev`. Migrations 007 and 008 are already applied to ZENSO. Use the SQL files in order on a separate installation. Run `node --test tests/*.mjs` on Node 24 and run `supabase/tests/storefront.sql` as a single transaction in the SQL Editor.
+
+- The category photos and combo banner use the existing category editor and private Supabase media route. Local editorial images fill gaps while uploads are missing. The campaign copy is in `components/customer/Campaign.tsx`.
+- Mark an active product as a new arrival and give at least one active variant positive stock to feature it. Best Sellers ranks paid, delivered units only. Featured or available styles fill the section until those sales exist. No products are seeded.
+- Wishlist IDs stay in the current browser. Bags require customer sign-in and persist in Supabase. Cart quantities do not reserve inventory.
+- Newsletter signup stores a normalized address once and gives the same response to repeat requests. Sending campaigns is separate. Set ZENSO_CONTACT_EMAIL and ZENSO_INSTAGRAM_URL only with verified business details.
+- Publish approved shipping, return, privacy and terms copy before taking orders. Checkout is outside Part 5.
