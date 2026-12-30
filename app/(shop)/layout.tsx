@@ -1,10 +1,22 @@
+import { readCatalog } from "@/lib/catalog/read";
+export const dynamic = "force-dynamic";
 import Navbar from "@/components/customer/Navbar";
 import { Wordmark } from "@/components/ui/Controls";
 import Link from "next/link";
-export default function Shop({ children }: { children: React.ReactNode }) {
+export default async function Shop({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <>
-      <Navbar />
+      <Navbar
+        catalog={(await readCatalog()).products.map((p) => ({
+          name: p.name,
+          slug: p.slug,
+          group: p.tags.join(" "),
+        }))}
+      />
       <main className="min-h-[72vh]">{children}</main>
       <footer>
         <Wordmark />

@@ -3,23 +3,57 @@ import { checkRole } from "@/lib/auth/check-role";
 import { sections } from "@/lib/utils/access";
 import { notFound } from "next/navigation";
 import Overview from "@/components/admin/Overview";
+import Manager from "@/components/admin/Catalog";
+import { readCatalog, readHistory } from "@/lib/catalog/read";
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { section } = await params;
   if (!sections.admin.some((s) => s === section)) notFound();
   await checkRole("admin", section);
+  const live = [
+    "dashboard",
+    "categories",
+    "inventory",
+    "products",
+    "clothing-rack",
+  ].includes(section);
+  const q = (await searchParams).q ?? "";
+  const title =
+    section === "dashboard"
+      ? "Overview"
+      : section === "settings"
+        ? "Website settings"
+        : section.replace("-", " ");
   return (
     <>
       <header className="flex justify-between items-center mb-7 gap-2">
-        <h1 className="capitalize">{section}</h1>
+        <h1 className="capitalize">{title}</h1>
         <span className="badge">
-          {section === "staff" ? "Live accounts" : "Demo data"}
+          {live
+            ? "Live catalog"
+            : section === "staff"
+              ? "Live accounts"
+              : "Demo data"}
         </span>
       </header>
-      {section === "staff" ? <Directory /> : <Overview section={section} />}
+      {live ? (
+        <Manager
+          key={section + q}
+          section={section}
+          query={String(q)}
+          catalog={await readCatalog(true)}
+          history={section === "inventory" ? await readHistory() : []}
+        />
+      ) : section === "staff" ? (
+        <Directory />
+      ) : (
+        <Overview section={section} />
+      )}
     </>
   );
 }

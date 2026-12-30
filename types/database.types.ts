@@ -197,6 +197,64 @@ export type Database = {
         };
         Relationships: [];
       };
+      inventory_movements: {
+        Row: {
+          change_type: string;
+          created_at: string;
+          id: string;
+          new_quantity: number;
+          performed_by: string | null;
+          previous_quantity: number;
+          quantity_change: number;
+          reason: string;
+          sku: string;
+          variant_id: string | null;
+          variant_snapshot: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          change_type: string;
+          created_at?: string;
+          id?: string;
+          new_quantity: number;
+          performed_by?: string | null;
+          previous_quantity: number;
+          quantity_change: number;
+          reason: string;
+          sku: string;
+          variant_id?: string | null;
+          variant_snapshot: string;
+        };
+        Update: {
+          change_type?: string;
+          created_at?: string;
+          id?: string;
+          new_quantity?: number;
+          performed_by?: string | null;
+          previous_quantity?: number;
+          quantity_change?: number;
+          reason?: string;
+          sku?: string;
+          variant_id?: string | null;
+          variant_snapshot?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_performed_by_fkey";
+            columns: ["performed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_movements_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       orders: {
         Row: {
           assigned_to: string | null;
@@ -244,6 +302,7 @@ export type Database = {
         Row: {
           created_at: string;
           file_size: number;
+          filename: string | null;
           format: string;
           id: string;
           is_active: boolean;
@@ -256,6 +315,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           file_size: number;
+          filename?: string | null;
           format: string;
           id?: string;
           is_active?: boolean;
@@ -267,6 +327,7 @@ export type Database = {
         Update: {
           created_at?: string;
           file_size?: number;
+          filename?: string | null;
           format?: string;
           id?: string;
           is_active?: boolean;
@@ -281,6 +342,48 @@ export type Database = {
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      product_audit: {
+        Row: {
+          action: string;
+          after_price: Json | null;
+          before_price: Json | null;
+          created_at: string;
+          id: string;
+          performed_by: string | null;
+          product_id: string;
+          sku: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          after_price?: Json | null;
+          before_price?: Json | null;
+          created_at?: string;
+          id?: string;
+          performed_by?: string | null;
+          product_id: string;
+          sku: string;
+        };
+        Update: {
+          action?: string;
+          after_price?: Json | null;
+          before_price?: Json | null;
+          created_at?: string;
+          id?: string;
+          performed_by?: string | null;
+          product_id?: string;
+          sku?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_audit_performed_by_fkey";
+            columns: ["performed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -375,54 +478,69 @@ export type Database = {
       products: {
         Row: {
           base_price: number;
+          care: string;
           category_id: string;
           created_at: string;
           description: string | null;
+          fabric: string;
           fit: string | null;
           id: string;
           is_active: boolean;
           is_featured: boolean;
           material: string | null;
           name: string;
+          new_arrival: boolean;
           sale_price: number | null;
           short_description: string | null;
           sku: string;
           slug: string;
+          tags: string[];
+          tax_percent: number | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           base_price: number;
+          care?: string;
           category_id: string;
           created_at?: string;
           description?: string | null;
+          fabric?: string;
           fit?: string | null;
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
           material?: string | null;
           name: string;
+          new_arrival?: boolean;
           sale_price?: number | null;
           short_description?: string | null;
           sku: string;
           slug: string;
+          tags?: string[];
+          tax_percent?: number | null;
           updated_at?: string;
         };
         Update: {
           base_price?: number;
+          care?: string;
           category_id?: string;
           created_at?: string;
           description?: string | null;
+          fabric?: string;
           fit?: string | null;
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
           material?: string | null;
           name?: string;
+          new_arrival?: boolean;
           sale_price?: number | null;
           short_description?: string | null;
           sku?: string;
           slug?: string;
+          tags?: string[];
+          tax_percent?: number | null;
           updated_at?: string;
         };
         Relationships: [
@@ -567,6 +685,16 @@ export type Database = {
           employee?: string;
           enabled: boolean;
           target: string;
+        };
+        Returns: undefined;
+      };
+      save_catalog_product: { Args: { payload: Json }; Returns: string };
+      set_inventory: {
+        Args: {
+          expected: string;
+          note: string;
+          quantity: number;
+          variant: string;
         };
         Returns: undefined;
       };

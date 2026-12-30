@@ -5,8 +5,12 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/ui/Controls";
 import { useDrawer } from "@/hooks/useDrawer";
-import { catalog } from "@/services/demo";
-export default function Navbar() {
+
+export default function Navbar({
+  catalog,
+}: {
+  catalog: { name: string; slug: string; group: string }[];
+}) {
   const menu = useDrawer(),
     search = useDrawer(),
     path = usePathname();
@@ -17,7 +21,7 @@ export default function Navbar() {
   const links = [
     ["/", "Home"],
     ["/collections", "Collections"],
-    ["/products", "New arrivals"],
+    ["/products", "Products"],
     ["/orders", "My orders"],
   ].map(([href, label]) => (
     <Link
@@ -61,7 +65,7 @@ export default function Navbar() {
           <X />
         </button>
         <label>
-          Search the preview
+          Search products
           <input
             type="search"
             placeholder="Try knitwear"
@@ -72,9 +76,9 @@ export default function Navbar() {
         {results.map((p) => (
           <Link
             className="block py-3 border-b border-neutral-200"
-            key={p.name}
+            key={p.slug}
             onClick={search.close}
-            href={"/products#" + p.group}
+            href={"/products/" + p.slug}
           >
             {p.name}
           </Link>

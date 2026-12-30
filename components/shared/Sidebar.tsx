@@ -1,6 +1,7 @@
 "use client";
 import {
   LayoutDashboard,
+  GalleryHorizontal,
   Shirt,
   Tags,
   ShoppingBag,
@@ -22,6 +23,7 @@ import { Wordmark } from "@/components/ui/Controls";
 import type { Panel } from "@/types";
 const icons = {
   dashboard: LayoutDashboard,
+  "clothing-rack": GalleryHorizontal,
   products: Shirt,
   categories: Tags,
   orders: ShoppingBag,
@@ -59,7 +61,11 @@ export default function Sidebar({
               aria-current={href === path ? "page" : undefined}
             >
               <Icon size={18} />
-              {key}
+              {area === "admin" && key === "dashboard"
+                ? "Overview"
+                : key === "settings"
+                  ? "Website settings"
+                  : key.replace("-", " ")}
             </Link>
           );
         })}
