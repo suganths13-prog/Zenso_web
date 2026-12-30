@@ -116,6 +116,11 @@ export default async function Details({
                   <div>
                     <b>{title(h.order_status)}</b>
                     <p>{h.actor_name}</p>
+                    {h.customer_cancellation_reason && (
+                      <p className="whitespace-pre-wrap break-words">
+                        Customer reason · {h.customer_cancellation_reason}
+                      </p>
+                    )}
                     <small>{when(h.created_at)} IST</small>
                   </div>
                 </li>

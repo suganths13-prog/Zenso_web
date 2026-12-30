@@ -91,3 +91,12 @@ export async function queryOrders(db: SupabaseClient<Database>, params: Query) {
   if (error) throw Error("Unable to load orders");
   return { rows: data, filter, total: count ?? 0 };
 }
+
+export function canCustomerCancel(
+  order: Pick<Order, "order_status" | "payment_status">,
+) {
+  return (
+    ["pending", "confirmed"].includes(order.order_status) &&
+    order.payment_status !== "paid"
+  );
+}

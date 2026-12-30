@@ -30,7 +30,7 @@ Run `npm run dev` and visit http://localhost:3000. For production run `npm run b
 
 ## Database
 
-The existing ZENSO project has migrations 001–005 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
+The existing ZENSO project has migrations 001–006 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
 
 1. [Schema](supabase/migrations/001_initial_schema.sql) creates ten core tables plus minimal orders and system_settings records, constraints, indexes, profile sync and timestamp triggers. Access starts closed.
 2. [Role policies](supabase/migrations/002_rls_policies.sql) grants explicit privileges and defines session-aware RLS and restricted RPC functions. Keep zenso_private outside the exposed API schemas.
@@ -38,6 +38,7 @@ The existing ZENSO project has migrations 001–005 applied. Do not rerun them t
 4. [Inventory management](supabase/migrations/004_inventory_management.sql) runs after 003. It creates 12 initial active categories, extended product fields, a global SKU registry, inventory_movements, product_audit, role policies and transactional save functions. The three catalog buckets become private. Apply before adding catalog media. Existing direct public bucket URLs would need migration to the new delivery paths.
 
 5. [Order management](supabase/migrations/005_order_management.sql) extends orders and creates order_items and order_status_history. On an instance at 004, back up the database, open SQL Editor → New query, paste the entire file and run it once as the project owner. Apply before updating the server. Existing dispatched rows become shipped. Older rows receive a migration baseline, with no invented history. Check that RLS is enabled on all three order tables. No new environment variables or buckets are needed.
+6. [Customer cancellation](supabase/migrations/006_customer_cancellation.sql) runs once after 005. Customers can cancel their own pending or confirmed orders after entering a reason (1–500 characters) and confirming in My orders. Paid orders require a verified refund first. The database records the reason with the status change. Run supabase/tests/customer_cancellation.sql as one rollback-only test.
 
 ## Operating the order desk
 

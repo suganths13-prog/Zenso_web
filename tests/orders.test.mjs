@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
-import { queryOrders, options, states } from "../lib/orders/workflow.ts";
+import {
+  canCustomerCancel,
+  queryOrders,
+  options,
+  states,
+} from "../lib/orders/workflow.ts";
 
 test("staff forward workflow, final states and cancellation scope", () => {
   for (let i = 0; i < states.length; i++) {
@@ -81,4 +86,14 @@ test("PostgREST request includes search, status, customer, Indian date range and
   assert.equal(params.get("order"), "created_at.desc,id.asc");
   assert.equal(params.get("offset"), "0");
   assert.equal(params.get("or").includes("),"), false);
+});
+
+test("customers may cancel only before processing and after any required refund", () => {
+  for (const order_status of states)
+    for (const payment_status of ["pending", "failed", "refunded", "paid"])
+      assert.equal(
+        canCustomerCancel({ order_status, payment_status }),
+        ["pending", "confirmed"].includes(order_status) &&
+          payment_status !== "paid",
+      );
 });

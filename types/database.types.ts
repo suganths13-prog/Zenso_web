@@ -331,6 +331,7 @@ export type Database = {
           actor_name: string;
           changed_by: string | null;
           created_at: string;
+          customer_cancellation_reason: string | null;
           id: string;
           order_id: string;
           order_status: Database["public"]["Enums"]["fulfillment_state"];
@@ -342,6 +343,7 @@ export type Database = {
           actor_name: string;
           changed_by?: string | null;
           created_at?: string;
+          customer_cancellation_reason?: string | null;
           id?: string;
           order_id: string;
           order_status: Database["public"]["Enums"]["fulfillment_state"];
@@ -352,6 +354,7 @@ export type Database = {
           actor_name?: string;
           changed_by?: string | null;
           created_at?: string;
+          customer_cancellation_reason?: string | null;
           id?: string;
           order_id?: string;
           order_status?: Database["public"]["Enums"]["fulfillment_state"];
@@ -380,6 +383,7 @@ export type Database = {
           address_id: string | null;
           assigned_to: string | null;
           created_at: string;
+          customer_cancellation_reason: string | null;
           customer_email: string | null;
           customer_id: string;
           customer_name: string | null;
@@ -403,6 +407,7 @@ export type Database = {
           address_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
+          customer_cancellation_reason?: string | null;
           customer_email?: string | null;
           customer_id: string;
           customer_name?: string | null;
@@ -425,6 +430,7 @@ export type Database = {
           address_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
+          customer_cancellation_reason?: string | null;
           customer_email?: string | null;
           customer_id?: string;
           customer_name?: string | null;
@@ -847,6 +853,10 @@ export type Database = {
           order_id: string;
           phone: string;
         }[];
+      };
+      cancel_own_order: {
+        Args: { expected: string; reason: string; target: string };
+        Returns: boolean;
       };
       manage_account: {
         Args: {
