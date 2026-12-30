@@ -2,8 +2,17 @@
 import { useActionState } from "react";
 import { editName, manageAccount } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/Controls";
-export function NameForm({ name }: { name: string }) {
-  const [message, submit, pending] = useActionState(editName, "");
+export function NameForm({
+  name,
+  staff = false,
+}: {
+  name: string;
+  staff?: boolean;
+}) {
+  const [message, submit, pending] = useActionState(
+    editName.bind(null, staff ? "staff" : "customer"),
+    "",
+  );
   return (
     <form action={submit}>
       <label>

@@ -1,6 +1,6 @@
-# ZENSO · Part 3
+# ZENSO · Part 4
 
-The Next.js App Router storefront, staff area and admin area now use Supabase Auth and PostgreSQL. The admin overview, products, categories, inventory, clothing rack and storefront use live catalog data. Existing sample orders, staff activity and sales reports remain labelled demos. The account page, staff profile and admin team directory use live profiles. Access changes on the team page affect real accounts.
+The Next.js App Router storefront, staff area and admin area now use Supabase Auth and PostgreSQL. The admin overview, products, categories, inventory, clothing rack and storefront use live catalog data. Order queues, staff activity and paid-order summaries use real Supabase records. The account page, staff profile and admin team directory use live profiles. Access changes on the team page affect real accounts.
 
 ## Run
 
@@ -30,12 +30,24 @@ Run `npm run dev` and visit http://localhost:3000. For production run `npm run b
 
 ## Database
 
-The existing ZENSO project has migrations 001–004 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
+The existing ZENSO project has migrations 001–005 applied. Do not rerun them there. For an authorized empty environment, use the Supabase SQL Editor in order:
 
 1. [Schema](supabase/migrations/001_initial_schema.sql) creates ten core tables plus minimal orders and system_settings records, constraints, indexes, profile sync and timestamp triggers. Access starts closed.
 2. [Role policies](supabase/migrations/002_rls_policies.sql) grants explicit privileges and defines session-aware RLS and restricted RPC functions. Keep zenso_private outside the exposed API schemas.
 3. [Storage](supabase/migrations/003_storage_policies.sql) creates four buckets and object policies. Keep customer avatars private under USER_UUID/filename with a 2 MiB limit.
 4. [Inventory management](supabase/migrations/004_inventory_management.sql) runs after 003. It creates 12 initial active categories, extended product fields, a global SKU registry, inventory_movements, product_audit, role policies and transactional save functions. The three catalog buckets become private. Apply before adding catalog media. Existing direct public bucket URLs would need migration to the new delivery paths.
+
+5. [Order management](supabase/migrations/005_order_management.sql) extends orders and creates order_items and order_status_history. On an instance at 004, back up the database, open SQL Editor → New query, paste the entire file and run it once as the project owner. Apply before updating the server. Existing dispatched rows become shipped. Older rows receive a migration baseline, with no invented history. Check that RLS is enabled on all three order tables. No new environment variables or buckets are needed.
+
+## Operating the order desk
+
+- Use the existing [owner bootstrap](supabase/first_super_admin.sql) only if no super admin exists. Have the employee register and verify their account. An administrator validates the identity and grants staff access with an employee code in /admin/staff.
+- Admins see all orders in /admin/orders. Open View and select the active employee. Removing the assignment removes that employee's access. The assignment control is available for open orders. Staff use /staff/orders. New means pending. Counts and customer history reflect the viewer's scope. Latest activity means order placements. Phone numbers are delivery contacts. The directory shows the most recent visible order's contact details.
+- Search by name, phone or order number, then select status, order date in India and sort direction. Apply filters or clear them. Each page has up to 12 orders.
+- Use View to inspect line items, totals, delivery information and history. Product images use stored catalog paths. An unavailable image shows a fallback. Orders retain name, size, colour and prices after catalog edits.
+- Confirm each step from pending → confirmed → processing → packed → shipped → delivered. Staff may cancel pending and confirmed orders. Admins may also cancel processing and packed orders. Paid orders must be refunded by a trusted payment system before cancellation. Failed and refunded payments block forward movement. Shipping and delivery require payment or cash on delivery. Delivered and cancelled orders are terminal.
+- No dashboard user can write the payment state. Order intake and payment verification must come from a trusted backend. There is no checkout or order creation form in this release. The future writer should supply the customer, owned address, payment method, validated subtotal, discounts, delivery charge and lines together in one transaction. The database computes totals and snapshots, but reconciliation of line sums with the submitted subtotal belongs to that writer.
+- Run `node --test tests/orders.test.mjs` on Node 24 for filter construction and transition tests. Run [order database tests](supabase/tests/orders.sql) and [role regression tests](supabase/tests/roles.sql) separately in SQL Editor, in full. Both roll back. Use a staging environment for additional signed-in checks with real authorized accounts.
 
 ## Publishing a product
 
@@ -44,7 +56,7 @@ The existing ZENSO project has migrations 001–004 applied. Do not rerun them t
 3. Choose an image view before selecting files. Use Earlier or Later to order them. The first image is the cover. Sizes and colours are independent. Add only the combinations you sell, each with a unique SKU and starting quantity. The storefront shows active variants and their adjusted prices. A product with no active stock shows Out of stock.
 4. Optionally choose a self-contained GLB or glTF 2.0 model. Include meshes and a scene and embed all buffers and textures. Preview is available after validation and saving on compatible browsers.
 5. Save inactive to keep a draft. Activate both category and product to publish. Check /collections, /products?category=YOUR-SLUG and /products/YOUR-PRODUCT-SLUG in a signed-out browser. Reload an already open page after a change. There is no realtime subscription.
-6. Adjust units and enter a reason in /admin/inventory. Check History for initial stock and adjustments. Changes in the product editor receive a default reason. Deleting a variant removes associated cart lines but preserves its audit snapshot. Stale product and inventory edits are rejected. A future order workflow should use a single database transaction with stock validation and idempotency. Order processing and payments are outside this release.
+6. Adjust units and enter a reason in /admin/inventory. Check History for initial stock and adjustments. Changes in the product editor receive a default reason. Deleting a variant removes associated cart lines but preserves its audit snapshot. Stale product and inventory edits are rejected. A future order workflow should use a single database transaction with stock validation and idempotency. Checkout, payment processing and automatic inventory deduction remain outside this release.
 
 ## Media and operations
 
@@ -66,8 +78,43 @@ Public registration always creates a customer. Only authenticated administrators
 ## Routes and checks
 
 - Storefront at /, /collections and /products. Customer-only pages at /account, /orders and /cart. Login at /login.
-- Staff sign in at /staff/login and land at /staff/dashboard. Assigned staff can read their orders, use assigned_contacts() and advance pending → processing → dispatched → delivered. The operational UI still uses demo rows.
+- Staff sign in at /staff/login and land at /staff/dashboard. Staff see their assigned orders, related customers and status history. They can change their display name under /staff/profile.
 - Admin and super admin sign in at /admin/login and land at /admin/dashboard.
 - Next 16 uses proxy.ts for refresh. Server pages and actions validate Auth identity, active verified profiles and roles independently. The database checks the session ID against auth.sessions for private records. Logout revokes the current session. On network failure the app clears local auth cookies and warns about unconfirmed revocation.
 - [Role tests](supabase/tests/roles.sql) run as SQL Editor owner in one transaction using temporary fixtures, with rollback. They exercise database roles, status transitions, role escalation, tenant isolation, hidden products, disabled accounts and revoked sessions. Run in an isolated test window. They do not exercise email delivery.
 - For a browser smoke test, try each role's login, reload the destination, try cross-role routes, sign out and revisit the protected URL. Verify a disabled user cannot enter. Finish with an inbox-driven confirmation and password reset from the same browser.
+
+## Part 4 file inventory
+
+### Added
+
+- `app/admin/(panel)/orders/[id]/page.tsx`
+- `app/staff/(panel)/loading.tsx`
+- `app/staff/(panel)/orders/[id]/page.tsx`
+- `components/orders/Controls.tsx`
+- `components/orders/Details.tsx`
+- `lib/orders/actions.ts`
+- `lib/orders/read.ts`
+- `lib/orders/workflow.ts`
+- `supabase/migrations/005_order_management.sql`
+- `supabase/tests/orders.sql`
+- `tests/orders.test.mjs`
+
+### Modified
+
+- `README.md`
+- `app/admin/(panel)/[section]/page.tsx`
+- `app/staff/(panel)/[section]/page.tsx`
+- `components/admin/Charts.tsx`
+- `components/admin/Overview.tsx`
+- `components/shared/AccountForms.tsx`
+- `components/shared/Orders.tsx`
+- `components/staff/Overview.tsx`
+- `lib/auth/actions.ts`
+- `styles/catalog.css`
+- `supabase/tests/roles.sql`
+- `types/database.types.ts`
+
+### Removed
+
+- `services/demo.ts`

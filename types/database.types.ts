@@ -255,33 +255,202 @@ export type Database = {
           },
         ];
       };
+      order_items: {
+        Row: {
+          color: string;
+          created_at: string;
+          id: string;
+          image_url: string | null;
+          order_id: string;
+          product_id: string | null;
+          product_name_snapshot: string;
+          quantity: number;
+          size: string;
+          total_price: number | null;
+          unit_price: number;
+          updated_at: string;
+          variant_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          color: string;
+          created_at?: string;
+          id?: string;
+          image_url?: string | null;
+          order_id: string;
+          product_id?: string | null;
+          product_name_snapshot: string;
+          quantity: number;
+          size: string;
+          total_price?: never;
+          unit_price: number;
+          updated_at?: string;
+          variant_id?: string | null;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          id?: string;
+          image_url?: string | null;
+          order_id?: string;
+          product_id?: string | null;
+          product_name_snapshot?: string;
+          quantity?: number;
+          size?: string;
+          total_price?: never;
+          unit_price?: number;
+          updated_at?: string;
+          variant_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_variant_id_product_id_fkey";
+            columns: ["variant_id", "product_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id", "product_id"];
+          },
+        ];
+      };
+      order_status_history: {
+        Row: {
+          actor_name: string;
+          changed_by: string | null;
+          created_at: string;
+          id: string;
+          order_id: string;
+          order_status: Database["public"]["Enums"]["fulfillment_state"];
+          previous_status:
+            Database["public"]["Enums"]["fulfillment_state"] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_name: string;
+          changed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          order_id: string;
+          order_status: Database["public"]["Enums"]["fulfillment_state"];
+          previous_status?:
+            Database["public"]["Enums"]["fulfillment_state"] | null;
+        };
+        Update: {
+          actor_name?: string;
+          changed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          order_id?: string;
+          order_status?: Database["public"]["Enums"]["fulfillment_state"];
+          previous_status?:
+            Database["public"]["Enums"]["fulfillment_state"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_status_history_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       orders: {
         Row: {
+          address_id: string | null;
           assigned_to: string | null;
           created_at: string;
+          customer_email: string | null;
           customer_id: string;
+          customer_name: string | null;
+          customer_notes: string | null;
+          customer_phone: string | null;
+          delivery_address: string | null;
+          delivery_charge: number;
+          discount: number;
           id: string;
-          status: string;
+          order_number: string;
+          order_status: Database["public"]["Enums"]["fulfillment_state"];
+          payment_method: string;
+          payment_status: Database["public"]["Enums"]["payment_state"];
+          registered_at: string | null;
+          subtotal: number;
+          total_amount: number | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          address_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
+          customer_email?: string | null;
           customer_id: string;
+          customer_name?: string | null;
+          customer_notes?: string | null;
+          customer_phone?: string | null;
+          delivery_address?: string | null;
+          delivery_charge?: number;
+          discount?: number;
           id?: string;
-          status?: string;
+          order_number?: string;
+          order_status?: Database["public"]["Enums"]["fulfillment_state"];
+          payment_method?: string;
+          payment_status?: Database["public"]["Enums"]["payment_state"];
+          registered_at?: string | null;
+          subtotal?: number;
+          total_amount?: never;
           updated_at?: string;
         };
         Update: {
+          address_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
+          customer_email?: string | null;
           customer_id?: string;
+          customer_name?: string | null;
+          customer_notes?: string | null;
+          customer_phone?: string | null;
+          delivery_address?: string | null;
+          delivery_charge?: number;
+          discount?: number;
           id?: string;
-          status?: string;
+          order_number?: string;
+          order_status?: Database["public"]["Enums"]["fulfillment_state"];
+          payment_method?: string;
+          payment_status?: Database["public"]["Enums"]["payment_state"];
+          registered_at?: string | null;
+          subtotal?: number;
+          total_amount?: never;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "orders_address_id_fkey";
+            columns: ["address_id"];
+            isOneToOne: false;
+            referencedRelation: "addresses";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "orders_assigned_to_fkey";
             columns: ["assigned_to"];
@@ -700,6 +869,15 @@ export type Database = {
       };
     };
     Enums: {
+      fulfillment_state:
+        | "pending"
+        | "confirmed"
+        | "processing"
+        | "packed"
+        | "shipped"
+        | "delivered"
+        | "cancelled";
+      payment_state: "pending" | "paid" | "failed" | "refunded";
       zenso_role: "customer" | "staff" | "admin" | "super_admin";
     };
     CompositeTypes: {
@@ -828,6 +1006,16 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      fulfillment_state: [
+        "pending",
+        "confirmed",
+        "processing",
+        "packed",
+        "shipped",
+        "delivered",
+        "cancelled",
+      ],
+      payment_state: ["pending", "paid", "failed", "refunded"],
       zenso_role: ["customer", "staff", "admin", "super_admin"],
     },
   },

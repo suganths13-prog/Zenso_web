@@ -143,8 +143,12 @@ export async function logout(area: Area) {
   revalidatePath("/", "layout");
   redirect(loginUrl(area) + (failed ? "?reason=local" : ""));
 }
-export async function editName(_: string, form: FormData) {
-  const user = await checkRole("customer");
+export async function editName(
+  area: "customer" | "staff",
+  _: string,
+  form: FormData,
+) {
+  const user = await checkRole(area === "staff" ? "staff" : "customer");
   const name = z
     .string()
     .trim()
@@ -162,7 +166,7 @@ export async function editName(_: string, form: FormData) {
       .select("id")
       .single();
     if (error) return "Unable to save your name.";
-    revalidatePath("/account");
+    revalidatePath(area === "staff" ? "/staff" : "/account", "layout");
     return "Name saved.";
   } catch {
     return unavailable;

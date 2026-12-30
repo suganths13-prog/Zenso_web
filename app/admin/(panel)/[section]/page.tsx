@@ -1,3 +1,5 @@
+import { OrderList, People } from "@/components/shared/Orders";
+import type { Query } from "@/lib/orders/read";
 import Directory from "@/components/admin/Directory";
 import { checkRole } from "@/lib/auth/check-role";
 import { sections } from "@/lib/utils/access";
@@ -10,7 +12,7 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<Query>;
 }) {
   const { section } = await params;
   if (!sections.admin.some((s) => s === section)) notFound();
@@ -22,7 +24,8 @@ export default async function Page({
     "products",
     "clothing-rack",
   ].includes(section);
-  const q = (await searchParams).q ?? "";
+  const query = await searchParams;
+  const q = query.q ?? "";
   const title =
     section === "dashboard"
       ? "Overview"
@@ -36,12 +39,18 @@ export default async function Page({
         <span className="badge">
           {live
             ? "Live catalog"
-            : section === "staff"
-              ? "Live accounts"
-              : "Demo data"}
+            : ["orders", "customers", "reports"].includes(section)
+              ? "Live orders"
+              : section === "staff"
+                ? "Live accounts"
+                : "Demo data"}
         </span>
       </header>
-      {live ? (
+      {section === "orders" ? (
+        <OrderList area="admin" query={query} />
+      ) : section === "customers" ? (
+        <People area="admin" />
+      ) : live ? (
         <Manager
           key={section + q}
           section={section}

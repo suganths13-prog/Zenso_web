@@ -1,12 +1,9 @@
 import { Box } from "@/components/ui/Data";
-import { Orders, People } from "@/components/shared/Orders";
 import { Charts } from "./Charts";
 export default function Overview({ section }: { section: string }) {
-  if (section === "orders") return <Orders />;
-  if (section === "customers") return <People />;
   if (section === "reports")
     return (
-      <div className="duo">
+      <div className="catalog fulfillment">
         <Charts />
       </div>
     );

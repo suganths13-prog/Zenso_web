@@ -297,3 +297,70 @@ form.catalog.editor {
     justify-content: space-between;
   }
 }
+.fulfillment {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fulfillment .tools {
+  padding: 18px;
+}
+.fulfillment .empty {
+  padding: 30px 16px;
+  background: var(--color-soft);
+  border-radius: 8px;
+  text-align: center;
+  color: #5e585b;
+}
+.fulfillment .statusline {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 100px 1fr auto;
+  gap: 16px;
+  padding: 10px 0;
+}
+.fulfillment .meter {
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-light);
+}
+.fulfillment .meter i {
+  display: block;
+  height: 100%;
+  background: var(--color-cherry);
+}
+.fulfillment .ordercolumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.fulfillment .badge.Paid,
+.fulfillment .badge.Delivered {
+  background: #e5f3ed;
+  color: #286545;
+}
+.fulfillment .badge.Packed,
+.fulfillment .badge.Confirmed,
+.fulfillment .badge.Shipped {
+  background: #eeeef5;
+  color: #46496d;
+}
+.fulfillment .badge.Cancelled,
+.fulfillment .badge.Refunded {
+  background: #efefef;
+  color: #5b585b;
+}
+.fulfillment .box form:not(.tools) {
+  padding: 0;
+  max-width: 420px;
+  border: 0;
+}
+.fulfillment a:not(.action):hover {
+  color: var(--color-cherry);
+}
+@media (min-width: 1100px) {
+  .fulfillment .ordercolumns {
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  }
+}
