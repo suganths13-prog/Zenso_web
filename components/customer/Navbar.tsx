@@ -7,150 +7,374 @@ import {
   ShoppingBag,
   X,
   ChevronDown,
+  MapPin,
+  Package,
+  Heart,
+  Truck,
+  ArrowUpRight,
 } from "lucide-react";
-import { useState } from "react";
+import { use, useState, useEffect, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/ui/Controls";
 import { useDrawer } from "@/hooks/useDrawer";
 import { matches } from "@/lib/shop/filter";
 import { WishLink } from "./Shopping";
 type Entry = { slug: string; name: string };
-export default function Navbar({
-  catalog,
+type Groups = Promise<Entry[]>;
+const navigation = [
+  ["/products?edit=new", "New In"],
+  ["/products", "Products"],
+  ["/collections", "Collections"],
+  ["/products?edit=best", "Best Sellers"],
+  ["/lookbook", "Lookbook"],
+];
+export function Crest() {
+  return (
+    <svg
+      className="crest"
+      aria-hidden="true"
+      viewBox="0 0 42 46"
+      fill="none"
+      stroke="currentColor"
+    >
+      <path d="M21 2 38 8v15q0 12-17 21Q4 35 4 23V8Z" strokeWidth="2" />
+      <path
+        d="M21 5 35 10v13q0 10-14 17Q7 33 7 23V10Z"
+        style={{ strokeWidth: 0.8 }}
+      />
+      <path
+        d="M13 14h17L16 30h10l3-4-1 6H11l14-16h-9l-4 4Z"
+        stroke="none"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+function Categories({
   groups,
-  count,
+  close,
+  q = "",
 }: {
-  catalog: (Entry & { text: string })[];
-  groups: Entry[];
-  count: number;
+  groups: Groups;
+  close: () => void;
+  q?: string;
+}) {
+  const list = use(groups).filter((c) => matches(c.name, q));
+  return (
+    <>
+      {list.map((c) => (
+        <Link
+          prefetch={false}
+          onClick={close}
+          key={c.slug}
+          href={"/collections/" + c.slug}
+        >
+          {c.name}
+        </Link>
+      ))}
+    </>
+  );
+}
+function Account({
+  summary,
+}: {
+  summary: Promise<{ customer: boolean; count: number } | null>;
+}) {
+  const cart = use(summary);
+  return (
+    <>
+      <Link
+        prefetch={false}
+        href="/account"
+        aria-label={cart?.customer ? "My account" : "Log in"}
+      >
+        <UserRound />
+        <span>{cart?.customer ? "My account" : "Log in"}</span>
+      </Link>
+      <Suspense
+        fallback={
+          <Link href="/wishlist" aria-label="Wishlist">
+            <Heart />
+          </Link>
+        }
+      >
+        <WishLink />
+      </Suspense>
+      <Link
+        prefetch={false}
+        href="/cart"
+        className="relative"
+        aria-label={"Bag, " + (cart?.count ?? 0) + " items"}
+      >
+        <ShoppingBag />
+        {!!cart?.count && <b className="count">{cart.count}</b>}
+      </Link>
+    </>
+  );
+}
+export default function Navbar({
+  groups,
+  summary,
+}: {
+  groups: Groups;
+  summary: Promise<{ customer: boolean; count: number } | null>;
 }) {
   const menu = useDrawer(),
     search = useDrawer(),
     path = usePathname();
-  const [query, set] = useState("");
-  const results = catalog.filter((p) => matches(p.text, query)).slice(0, 6);
+  const [query, set] = useState(""),
+    [results, show] = useState<Entry[]>([]),
+    [status, tell] = useState("");
+  const [drop, open] = useState(false);
+  useEffect(() => open(false), [path]);
+  useEffect(() => {
+    const q = query.trim();
+    show([]);
+    tell("");
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/search?q=" + encodeURIComponent(q), {
+          signal: controller.signal,
+        });
+        if (!r.ok) throw Error();
+        const data: Entry[] = await r.json();
+        if (!controller.signal.aborted) {
+          show(data);
+          tell(data.length ? "" : "No matching products.");
+        }
+      } catch {
+        if (!controller.signal.aborted)
+          tell("Suggestions unavailable. Try the full search.");
+      }
+    }, 240);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
   const rail = /^\/collections\/[^/]+$/.test(path);
-  const links = rail
-    ? [
-        ["#the-rail", "The Rail"],
-        ["/collections", "Collections"],
-        ["/products", "Shop"],
-        ["#outfits", "Lookbook"],
-        ["#our-story", "Our Story"],
-      ]
-    : [
-        ["/", "Home"],
-        ["/products", "Shop"],
-        ["/collections", "Categories"],
-        ["/products?edit=new", "New Arrivals"],
-        ["/products?edit=best", "Best Sellers"],
-        ["/lookbook", "Lookbook"],
-      ];
-  const categories = groups.map((c) => (
-    <Link key={c.slug} onClick={menu.close} href={"/collections/" + c.slug}>
-      {c.name}
-    </Link>
-  ));
-  const nav = links.map(([href, title]) => (
-    <Link
-      key={href}
-      href={href}
-      onClick={menu.close}
-      aria-current={path === href ? "page" : undefined}
-    >
-      {title}
-    </Link>
-  ));
+  function start() {
+    set("");
+    search.open();
+    search.ref.current?.querySelector("input")?.focus();
+  }
   return (
-    <header className="shopbar z-nav">
-      <button className="hamb" onClick={menu.open} aria-label="Open menu">
-        <Menu />
-      </button>
-      <Link href="/">
-        <Wordmark />
-      </Link>
-      <nav className="wide-nav">
-        {rail ? nav : nav.slice(0, 2)}
-        {!rail && (
-          <div className="drop">
-            <Link href="/collections">
-              Categories <ChevronDown size={14} />
-            </Link>
-            {groups.length > 0 && <div>{categories}</div>}
-          </div>
-        )}
-        {!rail && nav.slice(3)}
-      </nav>
-      <div className="z-icons">
-        <button onClick={search.open} aria-label="Search">
-          <Search />
-        </button>
-        <Link href="/account" aria-label="Account">
-          <UserRound />
-        </Link>
-        <WishLink />
-        <Link
-          className="relative"
-          href="/cart"
-          aria-label={"Bag, " + count + " items"}
-        >
-          <ShoppingBag />
-          <b className="count">{count}</b>
+    <>
+      <div className="retail-notice">
+        <Link href="/collections" prefetch={false}>
+          Discover the ZENSO menswear collection <u>Shop now</u>
         </Link>
       </div>
-      <dialog ref={menu.ref}>
-        <button onClick={menu.close} aria-label="Close">
-          <X />
-        </button>
-        <nav className="grid my-6">
-          {nav}
-          <Link href="/orders">My orders</Link>
-        </nav>
-        <div className="grid gap-3 text-sm">{categories}</div>
-      </dialog>
-      <dialog className="search" ref={search.ref}>
-        <button onClick={search.close} aria-label="Close">
-          <X />
-        </button>
-        <form action="/products" onSubmit={search.close} className="z-search">
-          <label>
-            Search products
-            <input
-              name="q"
-              type="search"
-              placeholder="Name, category or SKU"
-              value={query}
-              maxLength={150}
-              onChange={(e) => set(e.target.value)}
-            />
-          </label>
-          <button className="action">View results</button>
-        </form>
-        {groups
-          .filter((c) => matches(c.name, query))
-          .slice(0, 4)
-          .map((c) => (
+      <div
+        className="shopbar retail-head"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") open(false);
+        }}
+      >
+        <div className="utility">
+          <div className="retail-inner">
+            <Link href="/account/addresses" prefetch={false}>
+              <MapPin />
+              Delivery location <u>My addresses</u>
+            </Link>
+            <div className="utility-right">
+              <Link href="/orders" prefetch={false}>
+                <Package />
+                Track order
+              </Link>
+              <Link href="/policies/shipping">
+                <Truck />
+                Shipping
+              </Link>
+              <Suspense
+                fallback={
+                  <>
+                    <Link href="/account">
+                      <UserRound />
+                      Log in
+                    </Link>
+                    <Link href="/wishlist" aria-label="Wishlist">
+                      <Heart />
+                    </Link>
+                    <Link href="/cart" aria-label="Bag">
+                      <ShoppingBag />
+                    </Link>
+                  </>
+                }
+              >
+                <Account summary={summary} />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+        <header className="retail-inner primary">
+          <button className="hamb" aria-label="Open menu" onClick={menu.open}>
+            <Menu />
+          </button>
+          <Link className="brand" href="/" prefetch={false}>
+            <Crest />
+            <Wordmark />
+          </Link>
+          <nav aria-label="Shop">
+            {navigation.map(([href, label]) =>
+              label === "Products" ? (
+                <div
+                  key={label}
+                  className="product-group"
+                  onMouseEnter={() => open(true)}
+                  onMouseLeave={() => open(false)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) open(false);
+                  }}
+                >
+                  <Link
+                    href={href}
+                    prefetch={false}
+                    onFocus={() => open(true)}
+                    onClick={() => open(false)}
+                    aria-expanded={drop}
+                  >
+                    Products <ChevronDown size={13} />
+                  </Link>
+                  {drop && (
+                    <div className="mega">
+                      <div>
+                        <strong>Shop by category</strong>
+                        <div className="mega-links">
+                          <Suspense
+                            fallback={<span>Loading collections…</span>}
+                          >
+                            <Categories
+                              groups={groups}
+                              close={() => open(false)}
+                            />
+                          </Suspense>
+                        </div>
+                      </div>
+                      <div>
+                        <strong>Explore</strong>
+                        {navigation
+                          .filter(([h]) => h !== href)
+                          .map(([h, l]) => (
+                            <Link
+                              prefetch={false}
+                              href={h}
+                              key={h}
+                              onClick={() => open(false)}
+                            >
+                              {l}
+                            </Link>
+                          ))}
+                        <Link href="/products" onClick={() => open(false)}>
+                          View all products ↗
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link key={href} href={href} prefetch={false}>
+                  {label}
+                </Link>
+              ),
+            )}
+          </nav>
+          <button className="find" aria-label="Search" onClick={start}>
+            <Search />
+            <span>Search</span>
+          </button>
+          <Link
+            className="rail-jump"
+            href={rail ? "#the-rail" : "/#studio"}
+            prefetch={false}
+          >
+            The clothing rail <ArrowUpRight size={16} />
+          </Link>
+        </header>
+        <dialog ref={menu.ref}>
+          <button onClick={menu.close} aria-label="Close menu">
+            <X />
+          </button>
+          <nav className="drawer-nav">
             <Link
-              className="block py-2 text-cherry"
-              key={c.slug}
-              onClick={search.close}
-              href={"/collections/" + c.slug}
+              href={rail ? "#the-rail" : "/#studio"}
+              prefetch={false}
+              onClick={menu.close}
             >
-              {c.name}
+              The clothing rail
+            </Link>
+            {navigation.map(([href, name]) => (
+              <Link
+                prefetch={false}
+                href={href}
+                key={name}
+                onClick={menu.close}
+              >
+                {name}
+              </Link>
+            ))}
+            <Link href="/orders" onClick={menu.close}>
+              Track order
+            </Link>
+            <Link href="/account/addresses" onClick={menu.close}>
+              My addresses
+            </Link>
+            {rail && (
+              <>
+                <a href="#outfits" onClick={menu.close}>
+                  The looks
+                </a>
+                <a href="#our-story" onClick={menu.close}>
+                  Our story
+                </a>
+              </>
+            )}
+          </nav>
+          <div className="category-links">
+            <Suspense>
+              <Categories groups={groups} close={menu.close} />
+            </Suspense>
+          </div>
+        </dialog>
+        <dialog className="search" ref={search.ref} onClose={() => set("")}>
+          <button onClick={search.close} aria-label="Close search">
+            <X />
+          </button>
+          <form action="/products" className="z-search">
+            <label>
+              Search products
+              <input
+                type="search"
+                name="q"
+                maxLength={150}
+                value={query}
+                onChange={(e) => set(e.target.value)}
+                placeholder="Name, colour or SKU"
+              />
+            </label>
+            <button className="action">View results</button>
+          </form>
+          <div className="category-links">
+            <Suspense>
+              <Categories groups={groups} q={query} close={search.close} />
+            </Suspense>
+          </div>
+          {results.map((r) => (
+            <Link
+              prefetch={false}
+              href={"/products/" + r.slug}
+              key={r.slug}
+              className="block py-2"
+              onClick={search.close}
+            >
+              {r.name}
             </Link>
           ))}
-        {results.map((p) => (
-          <Link
-            key={p.slug}
-            href={"/products/" + p.slug}
-            className="block py-2"
-            onClick={search.close}
-          >
-            {p.name}
-          </Link>
-        ))}
-        {!results.length && <p>No matching products.</p>}
-      </dialog>
-    </header>
+          <p role="status">{status}</p>
+        </dialog>
+      </div>
+    </>
   );
 }

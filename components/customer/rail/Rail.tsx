@@ -111,7 +111,7 @@ export default function Rail({
     if (count > 1) choose(cursor + n);
   }
   useEffect(() => {
-    const t = setTimeout(() => enter(false), 2350);
+    const t = setTimeout(() => enter(false), 980);
     return () => clearTimeout(t);
   }, []);
   useEffect(() => {
@@ -324,7 +324,7 @@ export default function Rail({
                       style={
                         {
                           ...position(offset - drag, open),
-                          "--wait": 780 + 100 * (count - offset - 1) + "ms",
+                          "--wait": 100 + 48 * (count - offset - 1) + "ms",
                           "--zoom": front ? zoom : 1,
                         } as CSSProperties
                       }

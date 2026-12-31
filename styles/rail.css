@@ -1,14 +1,14 @@
 body:has(.showroom) .shopbar.z-nav {
-  background: #f5f2ec;
+  background: #f5f5f6;
   border-bottom: 1px solid #18171516;
   animation: rise-in 0.4s both;
 }
 body:has(.showroom) .z-icons .count {
-  background: #a51222;
+  background: #8b1538;
 }
 .showroom {
-  --paper: #f5f2ec;
-  --wine: #a51222;
+  --paper: #f5f5f6;
+  --wine: #8b1538;
   --ink: #181715;
   --fine: 1px solid #18171530;
   --display: "Instrument Serif", Georgia, serif;
@@ -208,10 +208,10 @@ body:has(.showroom) .z-icons .count {
   will-change: transform;
 }
 .arriving .rail-rod {
-  animation: draw-rail 0.44s 0.34s both;
+  animation: draw-rail 0.24s 0s both;
 }
 .arriving .rail-piece:not([aria-hidden="true"]) .sway {
-  animation: arrive 0.78s var(--wait) cubic-bezier(0.21, 0.72, 0.26, 1) both;
+  animation: arrive 0.5s var(--wait) cubic-bezier(0.21, 0.72, 0.26, 1) both;
 }
 .rail-piece:not(:disabled) .sway {
   animation: settle 0.88s both;
@@ -278,7 +278,7 @@ body:has(.showroom) .z-icons .count {
   --delay: 0s;
 }
 .arriving .rail-info {
-  --delay: 1.54s;
+  --delay: 0.12s;
 }
 .folio {
   gap: 16px;
@@ -669,7 +669,7 @@ body:has(.showroom) .z-icons .count {
   z-index: 3;
 }
 .editorial .newsletter {
-  background: #e8e4dc;
+  background: #e5e5e7;
   padding: 7vw 5%;
 }
 .editorial .newsletter h2 {

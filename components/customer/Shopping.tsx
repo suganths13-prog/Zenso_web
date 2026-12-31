@@ -2,6 +2,7 @@
 import {
   createContext,
   useState,
+  useRef,
   useContext,
   use,
   useEffect,
@@ -91,12 +92,13 @@ export function WishLink() {
   const count = useShop().ids.length;
   return (
     <Link
+      prefetch={false}
       href="/wishlist"
       aria-label={"Wishlist, " + count + " items"}
       className="relative"
     >
       <Heart />
-      <b className="count">{count}</b>
+      {count > 0 && <b className="count">{count}</b>}
     </Link>
   );
 }
@@ -139,7 +141,7 @@ export function Photo({
       sizes={sizes}
       src={src}
       alt={alt}
-      unoptimized={src.startsWith("/media/")}
+      unoptimized={src.startsWith("/media/") || src.endsWith(".webp")}
       onError={() => fail(src)}
     />
   ) : (
@@ -468,3 +470,31 @@ export function Newsletter({ rail = false }: { rail?: boolean }) {
   );
 }
 export { HeartButton };
+
+// Keep editorial photos outside the browser's initial lazy-load window.
+export function NearFrame({ children }: { children: React.ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setReady(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "180px" },
+    );
+    observer.observe(frame.current!);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="frame" ref={frame}>
+      {ready ? children : <noscript>{children}</noscript>}
+    </div>
+  );
+}

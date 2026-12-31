@@ -264,7 +264,7 @@ export default function Editorial({
               <rect
                 width="100%"
                 height="100%"
-                fill="#f5f2ec"
+                fill="#f5f5f6"
                 mask="url(#letters)"
               />
             </svg>

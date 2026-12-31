@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { storefront, selections } from "@/lib/shop/read";
 import { filter, field, type Params } from "@/lib/shop/filter";
-import { Card, Photo } from "./Shopping";
+import { Card, Photo, NearFrame } from "./Shopping";
 
 const tiles = [
   "shirts",
@@ -53,7 +53,12 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
       {categories.map((c) => {
         const index = tiles.indexOf(c.slug);
         return (
-          <Link key={c.id} className="tile" href={"/collections/" + c.slug}>
+          <Link
+            prefetch={false}
+            key={c.id}
+            className="tile"
+            href={"/collections/" + c.slug}
+          >
             <div className="frame">
               <Photo
                 src={c.image_url}
@@ -77,7 +82,8 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
                       <Image
                         fill
                         sizes="(max-width:700px) 170vw, 100vw"
-                        src="/edits.webp"
+                        unoptimized
+                        src={rail ? "/departments.webp" : "/edits.webp"}
                         alt=""
                       />
                     </div>
@@ -116,10 +122,11 @@ export async function Gallery({ editorial = false }: { editorial?: boolean }) {
                 ? "/collections/" + slug
                 : "/collections";
         return (
-          <Link key={key} href={href}>
-            <div className="frame">
+          <Link prefetch={false} key={key} href={href}>
+            <NearFrame>
               <Image
                 fill
+                unoptimized
                 src={src}
                 alt={label}
                 sizes={
@@ -132,7 +139,7 @@ export async function Gallery({ editorial = false }: { editorial?: boolean }) {
                     i === 0 ? "left" : i === 2 ? "right" : "center",
                 }}
               />
-            </div>
+            </NearFrame>
             <div className="look-caption">
               <strong>{label}</strong>
               <span>

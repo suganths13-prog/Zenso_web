@@ -3,7 +3,8 @@ import "@/styles/shop.css";
 import "@/styles/customer.css";
 import "@/styles/studio.css";
 import { storefront, bag } from "@/lib/shop/read";
-import { keywords } from "@/lib/shop/filter";
+import "@/styles/retail.css";
+import { Truck, PackageCheck, RefreshCw } from "lucide-react";
 import Navbar from "@/components/customer/Navbar";
 import { Shopping } from "@/components/customer/Shopping";
 import { Wordmark } from "@/components/ui/Controls";
@@ -19,49 +20,42 @@ export default function Shop({ children }: { children: React.ReactNode }) {
   }));
   return (
     <Shopping session={session}>
-      <Suspense
-        fallback={
-          <header className="shopbar z-nav">
-            <Link href="/">
-              <Wordmark />
-            </Link>
-            <Link href="/products">Shop</Link>
-          </header>
-        }
-      >
-        <Navigation />
+      <Navbar
+        groups={catalog.then(({ categories }) =>
+          categories.map(({ name, slug }) => ({ name, slug })),
+        )}
+        summary={cart.then(
+          (c) =>
+            c && {
+              customer: c.customer,
+              count: c.items.reduce((a, i) => a + i.quantity, 0),
+            },
+        )}
+      />
+      <Suspense>
+        <BagNotice />
       </Suspense>
       <main className="min-h-[68vh]">{children}</main>
+      <nav className="service-row" aria-label="Customer service">
+        <Link prefetch={false} href="/policies/shipping">
+          <Truck /> Shipping information
+        </Link>
+        <Link prefetch={false} href="/policies/returns">
+          <RefreshCw /> Returns &amp; cancellations
+        </Link>
+        <Link prefetch={false} href="/orders">
+          <PackageCheck /> Track your order
+        </Link>
+      </nav>
       <Suspense fallback={null}>
         <Footer />
       </Suspense>
     </Shopping>
   );
 }
-async function Navigation() {
-  const [{ products, categories }, cart] = await Promise.all([
-    storefront(),
-    bag().catch(() => null),
-  ]);
-  const names = new Map(categories.map((c) => [c.id, c.name]));
-  return (
-    <>
-      {" "}
-      <Navbar
-        count={cart?.items.reduce((a, i) => a + i.quantity, 0) ?? 0}
-        groups={categories.map(({ name, slug }) => ({ name, slug }))}
-        catalog={products.map((p) => ({
-          name: p.name,
-          slug: p.slug,
-          text: keywords(p, names.get(p.category_id) ?? ""),
-        }))}
-      />
-      {!cart && (
-        <p role="alert">
-          Your bag is temporarily unavailable. Refresh to retry.
-        </p>
-      )}
-    </>
+async function BagNotice() {
+  return (await bag().catch(() => null)) ? null : (
+    <p role="alert">Your bag is temporarily unavailable. Refresh to retry.</p>
   );
 }
 async function Footer() {
@@ -71,7 +65,7 @@ async function Footer() {
   return (
     <footer className="z-foot">
       <div>
-        <Link href="/">
+        <Link prefetch={false} href="/">
           <Wordmark />
         </Link>
         <p>
@@ -83,18 +77,26 @@ async function Footer() {
       </div>
       <div>
         <b>Shop</b>
-        <Link href="/collections">All categories</Link>
+        <Link prefetch={false} href="/collections">
+          All categories
+        </Link>
         {categories.slice(0, 4).map((c) => (
-          <Link key={c.id} href={"/collections/" + c.slug}>
+          <Link prefetch={false} key={c.id} href={"/collections/" + c.slug}>
             {c.name}
           </Link>
         ))}
       </div>
       <div>
         <b>Customer care</b>
-        <Link href="/account">My account</Link>
-        <Link href="/orders">My orders</Link>
-        <Link href="/wishlist">Wishlist</Link>
+        <Link prefetch={false} href="/account">
+          My account
+        </Link>
+        <Link prefetch={false} href="/orders">
+          My orders
+        </Link>
+        <Link prefetch={false} href="/wishlist">
+          Wishlist
+        </Link>
         {contact && <a href={"mailto:" + contact}>{contact}</a>}
         {instagram?.startsWith("https://") && <a href={instagram}>Instagram</a>}
       </div>
