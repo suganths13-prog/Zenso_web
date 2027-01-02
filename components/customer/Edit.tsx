@@ -1,4 +1,3 @@
-import FilterPanel from "./FilterPanel";
 import { looks, tagged } from "@/lib/shop/studio";
 import Link from "next/link";
 import Image from "next/image";
@@ -9,8 +8,6 @@ import {
   filter,
   field,
   clothing,
-  brandsOf,
-  facets,
   inDepartment,
   type Params,
 } from "@/lib/shop/filter";
@@ -217,24 +214,6 @@ export async function Listing({
         get("sort") || (best || trend ? "rank" : fresh ? "new" : "featured"),
     },
   );
-  const variants = pool.flatMap((p) => p.variants.filter((v) => v.is_active));
-  const select = (
-    name: string,
-    label: string,
-    values: string[][],
-    value = get(name),
-  ) => (
-    <label key={name}>
-      {label}
-      <select name={name} defaultValue={value}>
-        {values.map(([v, l]) => (
-          <option value={v} key={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
   return (
     <section className="listing">
       <h1>
@@ -250,97 +229,6 @@ export async function Listing({
                   : field(params, "brand") || "Shop all")}
       </h1>
       {category?.description && <p>{category.description}</p>}
-      <FilterPanel
-        key={JSON.stringify(params)}
-        count={
-          [
-            "category",
-            "brand",
-            "material",
-            "fit",
-            "min",
-            "max",
-            "size",
-            "colour",
-            "stock",
-            "q",
-          ].filter((k) => get(k)).length
-        }
-      >
-        <form action="/products">
-          {edit && <input type="hidden" name="edit" value={edit} />}
-          <label>
-            Search
-            <input
-              type="search"
-              name="q"
-              defaultValue={get("q")}
-              placeholder="Product, brand or category"
-            />
-          </label>
-          {select(
-            "category",
-            "Category",
-            [
-              ["", "All categories"],
-              ...categories.map((c) => [c.slug, c.name]),
-            ],
-            slug || get("category"),
-          )}
-          {select("brand", "Brand", [
-            ["", "All brands"],
-            ...brandsOf(products).map((v) => [v, v]),
-          ])}
-          {(["material", "fit"] as const).map((k) =>
-            select(k, k === "fit" ? "Fit" : "Material", [
-              ["", "All"],
-              ...[...new Set(products.flatMap((p) => facets(p[k])))]
-                .sort()
-                .map((v) => [v, v]),
-            ]),
-          )}
-          {["min", "max"].map((n) => (
-            <label key={n}>
-              {n === "min" ? "Min" : "Max"} ₹
-              <input
-                name={n}
-                type="number"
-                min="0"
-                step=".01"
-                defaultValue={get(n)}
-              />
-            </label>
-          ))}
-          {(["size", "colour"] as const).map((n) =>
-            select(n, n === "size" ? "Size" : "Colour", [
-              ["", "All"],
-              ...[...new Set(variants.map((v) => v[n]))].map((v) => [v, v]),
-            ]),
-          )}
-          {select("stock", "Availability", [
-            ["", "All"],
-            ["in", "In stock"],
-            ["out", "Out of stock"],
-          ])}
-          {select(
-            "sort",
-            "Sort by",
-            [
-              ...(best || trend ? [["rank", "Collection order"]] : []),
-              ["featured", "Featured"],
-              ["new", "Newest"],
-              ["low", "Price ↑"],
-              ["high", "Price ↓"],
-            ],
-            get("sort") ||
-              (fresh ? "new" : best || trend ? "rank" : "featured"),
-          )}
-          <button className="action">Apply filters</button>
-          <Link href="/products" className="underline">
-            Clear All Filters
-          </Link>
-        </form>
-      </FilterPanel>
       <p className="my-5">
         {rows.length} {rows.length === 1 ? "product" : "products"}
         {get("q") && " for “" + get("q") + "”"}

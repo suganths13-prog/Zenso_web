@@ -1,3 +1,5 @@
+import FilterPanel from "@/components/customer/FilterPanel";
+import { brandsOf, facets } from "@/lib/shop/filter";
 import { Suspense } from "react";
 import "@/styles/shop.css";
 import "@/styles/customer.css";
@@ -12,6 +14,25 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export default function Shop({ children }: { children: React.ReactNode }) {
   const catalog = storefront();
+  const groups = catalog.then(({ categories }) =>
+    categories.map(({ name, slug }) => ({ name, slug })),
+  );
+  const options = catalog.then(async ({ products, offline }) => {
+    const variants = products.flatMap((p) =>
+      p.variants.filter((v) => v.is_active),
+    );
+    const values = (key: "material" | "fit") =>
+      [...new Set(products.flatMap((p) => facets(p[key])))].sort();
+    return {
+      offline,
+      categories: await groups,
+      brand: brandsOf(products),
+      material: values("material"),
+      fit: values("fit"),
+      size: [...new Set(variants.map((v) => v.size))],
+      colour: [...new Set(variants.map((v) => v.colour))].sort(),
+    };
+  });
   const cart = bag().catch(() => null);
   const session = Promise.all([catalog, cart]).then(([{ products }, cart]) => ({
     wishes: cart?.wishes ?? [],
@@ -21,9 +42,8 @@ export default function Shop({ children }: { children: React.ReactNode }) {
   return (
     <Shopping session={session}>
       <Navbar
-        groups={catalog.then(({ categories }) =>
-          categories.map(({ name, slug }) => ({ name, slug })),
-        )}
+        groups={groups}
+        filters={<FilterPanel options={options} />}
         summary={cart.then(
           (c) =>
             c && {

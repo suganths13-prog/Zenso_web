@@ -120,9 +120,11 @@ function Account({
 }
 export default function Navbar({
   groups,
+  filters,
   summary,
 }: {
   groups: Groups;
+  filters: React.ReactNode;
   summary: Promise<{ customer: boolean; count: number } | null>;
 }) {
   const menu = useDrawer(),
@@ -295,10 +297,13 @@ export default function Navbar({
               ),
             )}
           </nav>
-          <button className="find" aria-label="Search" onClick={start}>
-            <Search />
-            <span>Search</span>
-          </button>
+          <div className="shop-tools">
+            <button className="find" aria-label="Search" onClick={start}>
+              <Search />
+              <span>Search</span>
+            </button>
+            {filters}
+          </div>
           <Link
             className="rail-jump"
             href={rail ? "#the-rail" : "/#studio"}
