@@ -9,7 +9,11 @@ export async function GET(request: Request) {
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const results = [];
   for (const p of products) {
-    if (p.is_active && matches(keywords(p, names.get(p.category_id) ?? ""), q))
+    if (
+      p.is_active &&
+      names.has(p.category_id) &&
+      matches(keywords(p, names.get(p.category_id) ?? ""), q)
+    )
       results.push({ name: p.name, slug: p.slug });
     if (results.length === 6) break;
   }

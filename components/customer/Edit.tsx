@@ -1,10 +1,19 @@
+import FilterPanel from "./FilterPanel";
 import { looks, tagged } from "@/lib/shop/studio";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { storefront, selections } from "@/lib/shop/read";
-import { filter, field, type Params } from "@/lib/shop/filter";
+import {
+  filter,
+  field,
+  clothing,
+  brandsOf,
+  facets,
+  inDepartment,
+  type Params,
+} from "@/lib/shop/filter";
 import { Card, Photo, NearFrame } from "./Shopping";
 
 const tiles = [
@@ -50,8 +59,10 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
     );
   return (
     <div className={rail ? "z-rail" : "z-grid"}>
-      {categories.map((c) => {
-        const index = tiles.indexOf(c.slug);
+      {(rail ? clothing(categories) : categories).map((c) => {
+        const index = tiles.indexOf(
+          c.slug === "trousers" ? "cotton-pants" : c.slug,
+        );
         return (
           <Link
             prefetch={false}
@@ -65,7 +76,12 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
                 alt={c.name}
                 fallback={
                   index < 0 ? (
-                    <span className="no-photo">ZENSO</span>
+                    <span className="department-type" aria-hidden="true">
+                      {c.name
+                        .split(" ")
+                        .map((t) => t[0])
+                        .join("")}
+                    </span>
                   ) : (
                     <div
                       className="sprite"
@@ -97,7 +113,16 @@ export async function Categories({ rail = false }: { rail?: boolean }) {
             </div>
             {!rail && (
               <small>
-                {products.filter((p) => p.category_id === c.id).length} styles
+                {
+                  products.filter((p) =>
+                    inDepartment(
+                      c.slug,
+                      categories.find((cat) => cat.id === p.category_id)
+                        ?.slug ?? "",
+                    ),
+                  ).length
+                }{" "}
+                styles
               </small>
             )}
           </Link>
@@ -169,19 +194,30 @@ export async function Listing({
   if (slug && !category) notFound();
   const edit = field(params, "edit"),
     best = edit === "best",
+    trend = edit === "trending",
+    sale = edit === "sale",
     fresh = edit === "new";
-  const picks = best || fresh ? await selections() : null;
-  const pool = picks ? (fresh ? picks.arrivals : picks.best) : products;
+  const picks = best || trend || fresh ? await selections() : null;
+  const pool = picks
+    ? fresh
+      ? picks.arrivals
+      : trend
+        ? picks.trend
+        : picks.best
+    : products;
+  if (!pool)
+    return <p role="alert">Sales rankings are temporarily unavailable.</p>;
   const get = (key: string) => field(params, key);
   const rows = filter(
     { ...catalog, products: pool },
     {
       ...params,
       category: slug || get("category"),
-      sort: get("sort") || (best ? "rank" : "featured"),
+      sort:
+        get("sort") || (best || trend ? "rank" : fresh ? "new" : "featured"),
     },
   );
-  const variants = pool.flatMap((p) => p.variants);
+  const variants = pool.flatMap((p) => p.variants.filter((v) => v.is_active));
   const select = (
     name: string,
     label: string,
@@ -203,61 +239,108 @@ export async function Listing({
     <section className="listing">
       <h1>
         {category?.name ??
-          (fresh ? "New Arrivals" : best ? picks?.label : "Shop all")}
+          (fresh
+            ? "New Arrivals"
+            : best
+              ? "Best Sellers"
+              : trend
+                ? "Trending Products"
+                : sale
+                  ? "Sale"
+                  : field(params, "brand") || "Shop all")}
       </h1>
       {category?.description && <p>{category.description}</p>}
-      <form action="/products" key={JSON.stringify(params)}>
-        {edit && <input type="hidden" name="edit" value={edit} />}
-        <label>
-          Search
-          <input
-            type="search"
-            name="q"
-            defaultValue={get("q")}
-            placeholder="Name or SKU"
-          />
-        </label>
-        {select(
-          "category",
-          "Category",
-          [["", "All categories"], ...categories.map((c) => [c.slug, c.name])],
-          slug || get("category"),
-        )}
-        {["min", "max"].map((n) => (
-          <label key={n}>
-            {n === "min" ? "Min" : "Max"} ₹
+      <FilterPanel
+        key={JSON.stringify(params)}
+        count={
+          [
+            "category",
+            "brand",
+            "material",
+            "fit",
+            "min",
+            "max",
+            "size",
+            "colour",
+            "stock",
+            "q",
+          ].filter((k) => get(k)).length
+        }
+      >
+        <form action="/products">
+          {edit && <input type="hidden" name="edit" value={edit} />}
+          <label>
+            Search
             <input
-              name={n}
-              type="number"
-              min="0"
-              step=".01"
-              defaultValue={get(n)}
+              type="search"
+              name="q"
+              defaultValue={get("q")}
+              placeholder="Product, brand or category"
             />
           </label>
-        ))}
-        {(["size", "colour"] as const).map((n) =>
-          select(n, n === "size" ? "Size" : "Colour", [
+          {select(
+            "category",
+            "Category",
+            [
+              ["", "All categories"],
+              ...categories.map((c) => [c.slug, c.name]),
+            ],
+            slug || get("category"),
+          )}
+          {select("brand", "Brand", [
+            ["", "All brands"],
+            ...brandsOf(products).map((v) => [v, v]),
+          ])}
+          {(["material", "fit"] as const).map((k) =>
+            select(k, k === "fit" ? "Fit" : "Material", [
+              ["", "All"],
+              ...[...new Set(products.flatMap((p) => facets(p[k])))]
+                .sort()
+                .map((v) => [v, v]),
+            ]),
+          )}
+          {["min", "max"].map((n) => (
+            <label key={n}>
+              {n === "min" ? "Min" : "Max"} ₹
+              <input
+                name={n}
+                type="number"
+                min="0"
+                step=".01"
+                defaultValue={get(n)}
+              />
+            </label>
+          ))}
+          {(["size", "colour"] as const).map((n) =>
+            select(n, n === "size" ? "Size" : "Colour", [
+              ["", "All"],
+              ...[...new Set(variants.map((v) => v[n]))].map((v) => [v, v]),
+            ]),
+          )}
+          {select("stock", "Availability", [
             ["", "All"],
-            ...[...new Set(variants.map((v) => v[n]))].map((v) => [v, v]),
-          ]),
-        )}
-        {select("stock", "Availability", [
-          ["", "All"],
-          ["in", "In stock"],
-          ["out", "Out of stock"],
-        ])}
-        {select("sort", "Sort by", [
-          ...(best ? [["rank", "Collection order"]] : []),
-          ["featured", "Featured"],
-          ["new", "Newest"],
-          ["low", "Price ↑"],
-          ["high", "Price ↓"],
-        ])}
-        <button className="action">Apply filters</button>
-        <Link href="/products" className="underline">
-          Clear
-        </Link>
-      </form>
+            ["in", "In stock"],
+            ["out", "Out of stock"],
+          ])}
+          {select(
+            "sort",
+            "Sort by",
+            [
+              ...(best || trend ? [["rank", "Collection order"]] : []),
+              ["featured", "Featured"],
+              ["new", "Newest"],
+              ["low", "Price ↑"],
+              ["high", "Price ↓"],
+            ],
+            get("sort") ||
+              (fresh ? "new" : best || trend ? "rank" : "featured"),
+          )}
+          <button className="action">Apply filters</button>
+          <Link href="/products" className="underline">
+            Clear All Filters
+          </Link>
+        </form>
+      </FilterPanel>
       <p className="my-5">
         {rows.length} {rows.length === 1 ? "product" : "products"}
         {get("q") && " for “" + get("q") + "”"}

@@ -15,6 +15,9 @@ export function matches(text: string, q: string) {
 export function keywords(p: Item, category: string) {
   return [
     p.name,
+    brandOf(p),
+    category === "Polo T-Shirts" ? "Polos" : "",
+    /pants|cargos/i.test(category) ? "Trousers" : "",
     category,
     p.sku,
     ...p.tags,
@@ -42,7 +45,17 @@ export function filter({ categories, products }: Catalog, params: Params) {
     if (
       !p.is_active ||
       !cat ||
-      (category && category !== cat.slug) ||
+      !inDepartment(category, cat.slug) ||
+      (get("edit") === "sale" && !onSale(p)) ||
+      (get("brand") &&
+        brandOf(p).toLowerCase() !== get("brand").toLowerCase()) ||
+      (["material", "fit"] as const).some(
+        (k) =>
+          get(k) &&
+          !facets(p[k] || "").some(
+            (v) => v.toLowerCase() === get(k).toLowerCase(),
+          ),
+      ) ||
       !matches(keywords(p, cat.name), get("q"))
     )
       return [];
@@ -76,4 +89,67 @@ export function filter({ categories, products }: Catalog, params: Params) {
             b.p.created_at.localeCompare(a.p.created_at),
     );
   return rows.map((r) => r.p);
+}
+
+// Store a single brand in the existing product tags, alongside look: and rail:.
+export function brandOf(p: { tags: string[] }) {
+  return (
+    p.tags
+      .find((t) => /^brand:/i.test(t))
+      ?.slice(6)
+      .trim() || "ZENSO"
+  );
+}
+export function brandsOf(products: Item[]) {
+  return [
+    ...new Map(
+      products.map((p) => [brandOf(p).toLowerCase(), brandOf(p)]),
+    ).values(),
+  ].sort((a, b) => a.localeCompare(b));
+}
+export function onSale(p: Item) {
+  return p.sale_price != null && p.sale_price < p.base_price;
+}
+export function recent(p: Item, now: number) {
+  return !!p.new_arrival || Date.parse(p.created_at) >= now - 30 * 86400000;
+}
+export const departments = [
+  ["t-shirts", "T-Shirts"],
+  ["shirts", "Shirts"],
+  ["polo-t-shirts", "Polos"],
+  ["jeans", "Jeans"],
+  ["trousers", "Trousers"],
+  ["shorts", "Shorts"],
+  ["jackets", "Jackets"],
+  ["hoodies", "Hoodies"],
+  ["sweatshirts", "Sweatshirts"],
+  ["ethnic-wear", "Ethnic Wear"],
+] as const;
+export function clothing<T extends { slug: string; name: string }>(
+  categories: T[],
+) {
+  return departments.flatMap(([slug, name]) => {
+    const item = categories.find((c) => c.slug === slug);
+    return item ? [{ ...item, name }] : [];
+  });
+}
+export function inDepartment(parent: string, slug: string) {
+  return (
+    !parent ||
+    parent === slug ||
+    (parent === "trousers" &&
+      ["formal-pants", "cotton-pants", "cargos"].includes(slug)) ||
+    (parent === "t-shirts" && slug === "oversized-t-shirts")
+  );
+}
+export function facets(value: string) {
+  return value
+    .split(/[,/+&]/)
+    .map((v) =>
+      v
+        .trim()
+        .replace(/^\d+(?:\.\d+)?%\s*/, "")
+        .replace(/\s+fit$/i, ""),
+    )
+    .filter(Boolean);
 }

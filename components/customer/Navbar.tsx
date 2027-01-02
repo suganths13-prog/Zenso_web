@@ -17,16 +17,17 @@ import { use, useState, useEffect, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/ui/Controls";
 import { useDrawer } from "@/hooks/useDrawer";
-import { matches } from "@/lib/shop/filter";
+import { matches, clothing } from "@/lib/shop/filter";
 import { WishLink } from "./Shopping";
 type Entry = { slug: string; name: string };
 type Groups = Promise<Entry[]>;
 const navigation = [
+  ["/", "Home"],
   ["/products?edit=new", "New In"],
-  ["/products", "Products"],
+  ["/products", "Clothing"],
   ["/collections", "Collections"],
-  ["/products?edit=best", "Best Sellers"],
-  ["/lookbook", "Lookbook"],
+  ["/products?edit=sale", "Sale"],
+  ["/brands", "Brands"],
 ];
 export function Crest() {
   return (
@@ -59,7 +60,12 @@ function Categories({
   close: () => void;
   q?: string;
 }) {
-  const list = use(groups).filter((c) => matches(c.name, q));
+  const all = use(groups);
+  const list = q
+    ? all.filter((c) =>
+        matches(c.name + " " + (clothing([c])[0]?.name ?? ""), q),
+      )
+    : clothing(all);
   return (
     <>
       {list.map((c) => (
@@ -219,10 +225,13 @@ export default function Navbar({
           </Link>
           <nav aria-label="Shop">
             {navigation.map(([href, label]) =>
-              label === "Products" ? (
+              label === "Clothing" ? (
                 <div
                   key={label}
                   className="product-group"
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") open(false);
+                  }}
                   onMouseEnter={() => open(true)}
                   onMouseLeave={() => open(false)}
                   onBlur={(e) => {
@@ -236,7 +245,7 @@ export default function Navbar({
                     onClick={() => open(false)}
                     aria-expanded={drop}
                   >
-                    Products <ChevronDown size={13} />
+                    Clothing <ChevronDown size={13} />
                   </Link>
                   {drop && (
                     <div className="mega">
@@ -275,7 +284,12 @@ export default function Navbar({
                   )}
                 </div>
               ) : (
-                <Link key={href} href={href} prefetch={false}>
+                <Link
+                  key={href}
+                  href={href}
+                  prefetch={false}
+                  className={label === "Sale" ? "sale-nav" : undefined}
+                >
                   {label}
                 </Link>
               ),
@@ -315,6 +329,9 @@ export default function Navbar({
                 {name}
               </Link>
             ))}
+            <Link href="/lookbook" onClick={menu.close}>
+              Lookbook
+            </Link>
             <Link href="/orders" onClick={menu.close}>
               Track order
             </Link>
@@ -332,6 +349,7 @@ export default function Navbar({
               </>
             )}
           </nav>
+          <strong>Clothing</strong>
           <div className="category-links">
             <Suspense>
               <Categories groups={groups} close={menu.close} />
@@ -351,11 +369,12 @@ export default function Navbar({
                 maxLength={150}
                 value={query}
                 onChange={(e) => set(e.target.value)}
-                placeholder="Name, colour or SKU"
+                placeholder="Product, brand or category"
               />
             </label>
             <button className="action">View results</button>
           </form>
+          <strong>Clothing</strong>
           <div className="category-links">
             <Suspense>
               <Categories groups={groups} q={query} close={search.close} />

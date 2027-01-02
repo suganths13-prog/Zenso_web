@@ -1069,6 +1069,10 @@ export type Database = {
         Returns: undefined;
       };
       subscribe_newsletter: { Args: { address: string }; Returns: undefined };
+      trending_styles: {
+        Args: Record<PropertyKey, never>;
+        Returns: { position_no: number; style_id: string }[];
+      };
       top_styles: {
         Args: Record<PropertyKey, never>;
         Returns: {

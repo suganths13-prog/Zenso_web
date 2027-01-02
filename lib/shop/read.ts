@@ -3,7 +3,7 @@ import { cache } from "react";
 import { anonymous, readCatalog, pages } from "@/lib/catalog/read";
 import { getUser } from "@/lib/auth/get-user";
 import { createClient } from "@/lib/supabase/server";
-import { available } from "./filter";
+import { available, recent } from "./filter";
 
 import { unstable_cache } from "next/cache";
 import { config } from "@/lib/supabase/config";
@@ -41,26 +41,37 @@ export const storefront = cache(async (fresh = false) => {
     return { products: [], categories: [], offline: true };
   }
 });
+const trending = unstable_cache(
+  async (_project: string) => {
+    const { data, error } = await anonymous().rpc("trending_styles");
+    if (error) throw Error("Trending unavailable");
+    return data ?? [];
+  },
+  ["mens-trending-v1"],
+  { revalidate: 120, tags: ["storefront"] },
+);
 export const selections = cache(async () => {
   const { products } = await storefront();
-  const live = products.filter((p) => available(p).length);
-  const arrivals = live.filter((p) => p.new_arrival);
-  const data = live.length ? await popular(config().url).catch(() => []) : [];
-  const ranked = (data ?? []).flatMap((r) =>
-    live.filter((p) => p.id === r.style_id),
-  );
-  const featured = live.filter((p) => p.is_featured);
-  return {
-    arrivals,
-    best: ranked.length ? ranked : featured.length ? featured : live,
-    label: ranked.length
-      ? "Best Sellers"
-      : featured.length
-        ? "Featured styles"
-        : "The collection",
-  };
+  const live = products.filter((p) => p.is_active && available(p).length);
+  const now = Date.now();
+  const arrivals = live.filter((p) => recent(p, now));
+  const byId = new Map(live.map((p) => [p.id, p]));
+  async function ranking(fetcher: typeof popular) {
+    if (!live.length) return [];
+    try {
+      return (await fetcher(config().url)).flatMap(
+        (r) => byId.get(r.style_id) ?? [],
+      );
+    } catch {
+      return null;
+    }
+  }
+  const [best, trend] = await Promise.all([
+    ranking(popular),
+    ranking(trending),
+  ]);
+  return { arrivals, best, trend };
 });
-
 import { guest } from "./guest";
 export const bag = cache(async () => {
   const user = (await getUser()).profile;

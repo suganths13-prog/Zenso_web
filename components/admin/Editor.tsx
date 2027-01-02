@@ -1,4 +1,5 @@
 "use client";
+import { brandOf } from "@/lib/shop/filter";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,7 +45,10 @@ export default function Editor({
 }) {
   const [p, set] = useState<Product>(initial ?? blank),
     [custom, lock] = useState(!!initial),
-    [tags, setTags] = useState(p.tags.join(", "));
+    [brand, setBrand] = useState(brandOf(p)),
+    [tags, setTags] = useState(
+      p.tags.filter((t) => !/^brand:/i.test(t)).join(", "),
+    );
   const [kind, choose] = useState<(typeof kinds)[number]>("front");
   const { run, attach, urls, pending, notice } = useCatalog();
   const router = useRouter();
@@ -107,10 +111,13 @@ export default function Editor({
             op: "product",
             data: {
               ...p,
-              tags: tags
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean),
+              tags: [
+                "brand:" + brand.trim(),
+                ...tags
+                  .split(",")
+                  .map((t) => t.trim())
+                  .filter((t) => t && !/^brand:/i.test(t)),
+              ],
             },
           },
           (id) => router.replace("/admin/products/" + id + "?saved=1"),
@@ -184,6 +191,16 @@ export default function Editor({
         <section className="box">
           <h2>Details</h2>
           <div className="fields">
+            <label>
+              Brand
+              <input
+                required
+                maxLength={54}
+                pattern=".*\S.*"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+              />
+            </label>
             {field("material", "Material")}
             {field("fit", "Fit")}
             {field("fabric", "Fabric information")}

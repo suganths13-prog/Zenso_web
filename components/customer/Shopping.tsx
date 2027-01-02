@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Item } from "@/lib/catalog/read";
-import { available, price } from "@/lib/shop/filter";
+import { available, price, brandOf, onSale, recent } from "@/lib/shop/filter";
 import { money } from "@/lib/catalog/schema";
 import { saveWish, changeBag, subscribe } from "@/lib/shop/actions";
 import { useDrawer } from "@/hooks/useDrawer";
@@ -338,6 +338,12 @@ export function Buy({
 export function Card({ p, move = false }: { p: Item; move?: boolean }) {
   const modal = useDrawer(),
     live = available(p);
+  const adjustment = live.length
+    ? Math.min(...live.map((v) => v.price_adjustment))
+    : 0;
+  const original = p.base_price + adjustment,
+    payable = price(p, adjustment);
+  const [arrival] = useState(() => recent(p, Date.now()));
   const href = "/products/" + p.slug;
   const [buy, setBuy] = useState(false);
   return (
@@ -347,14 +353,23 @@ export function Card({ p, move = false }: { p: Item; move?: boolean }) {
           <Photo src={p.images[0]?.image_url} alt={p.name} />
         </Link>
         <HeartButton p={p} />
-        {p.new_arrival && <small>New arrival</small>}
+        {arrival && <small>New Arrival</small>}
+        {onSale(p) && (
+          <small className="sale-tag">
+            Sale · {Math.round((100 * (original - payable)) / original)}% off
+          </small>
+        )}
       </div>
       <Link href={href}>
+        <span className="maker">{brandOf(p)}</span>
         <h3>{p.name}</h3>
       </Link>
-      <b>{money(price(p))}</b>{" "}
+      <b>
+        {live.some((v) => v.price_adjustment !== adjustment) ? "From " : ""}
+        {money(payable)}
+      </b>{" "}
       {p.sale_price !== null && p.sale_price < p.base_price && (
-        <del>{money(p.base_price)}</del>
+        <del>{money(original)}</del>
       )}
       <p>
         {live.length
@@ -387,6 +402,7 @@ export function Card({ p, move = false }: { p: Item; move?: boolean }) {
         <button onClick={modal.close} aria-label="Close quick view">
           <X />
         </button>
+        <span className="maker">{brandOf(p)}</span>
         <h3>{p.name}</h3>
         <QuickContent move={move} p={p} buy={buy} href={href} />
       </dialog>

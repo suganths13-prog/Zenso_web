@@ -1,3 +1,4 @@
+import { brandOf } from "@/lib/shop/filter";
 import { storefront } from "@/lib/shop/read";
 import { Buy, Card, HeartButton } from "@/components/customer/Shopping";
 import CatalogUnavailable from "@/components/customer/CatalogUnavailable";
@@ -35,6 +36,7 @@ export default async function Page({
             {categories.find((c) => c.id === p.category_id)?.name}{" "}
             {p.new_arrival ? " · New arrival" : ""}
           </small>
+          <span className="maker">{brandOf(p)}</span>
           <h1>{p.name}</h1>
 
           <p>{p.short_description}</p>

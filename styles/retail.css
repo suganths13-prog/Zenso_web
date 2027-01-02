@@ -145,7 +145,7 @@ body:has(.retail-head) {
   height: 100%;
   gap: 5px;
 }
-.primary > nav > a:first-child {
+.primary > nav > a.sale-nav {
   font-weight: 800;
   color: #8b1538;
 }
@@ -811,5 +811,177 @@ body:has(.retail-head) .z-foot {
   }
   .retail-head .crest {
     width: 19px;
+  }
+}
+.flagship .departments .shortcuts {
+  width: auto;
+  margin: 0 2%;
+}
+.department-type,
+.brand-shelf a {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(125deg, #e1e0e1, #fafafa 43%, #c9cace);
+  color: #641027;
+  font:
+    normal clamp(16px, 2.3vw, 40px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  text-align: center;
+  position: relative;
+}
+.department-type {
+  position: absolute;
+  inset: 0;
+  font-size: clamp(26px, 3.5vw, 66px);
+}
+.brand-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+.brand-shelf a {
+  min-height: 146px;
+  padding: 32px;
+  overflow-wrap: anywhere;
+  transition: color 0.25s;
+}
+.brand-shelf a svg {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.brand-shelf a:hover,
+.brand-shelf a:focus-visible {
+  background: #641027;
+  color: white;
+}
+.shelf-note {
+  color: #565258;
+  font-size: 15px;
+}
+.shelf-loading {
+  min-height: 160px;
+  padding: 30px;
+  background: #f5f3f1;
+  width: 100%;
+}
+.flagship .shelf {
+  border-block-start: 1px solid #d9d9d9;
+}
+.flagship .shelf-sale {
+  background: #f7f3f4;
+  border-top: 3px solid #8b1538;
+}
+.flagship .shelf-sale h2,
+.maker,
+.combo-link {
+  color: #8b1538;
+}
+.maker,
+.combo-link {
+  display: block;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 750;
+  margin-top: 16px;
+}
+.style-card .maker + h3 {
+  margin: 3px 0 6px;
+}
+.style-card .frame .sale-tag {
+  background: #8b1538;
+  top: auto;
+  bottom: 8px;
+  font-weight: 700;
+}
+.style-card del {
+  color: #646269;
+  font-size: 0.9em;
+}
+.style-card {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.retail-head ~ main .listing form {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+.listing form label:first-of-type {
+  grid-column: span 2;
+}
+.listing form .action {
+  grid-column: span 2;
+}
+.listing form a.underline {
+  grid-column: span 2;
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  .retail-head ~ main .listing form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .retail-head ~ main .listing form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+    gap: 10px;
+  }
+  .flagship .departments .shortcuts {
+    margin: 0 -4vw;
+  }
+  .flagship .z-heading h2 {
+    font-size: clamp(16px, 4.9vw, 25px);
+  }
+  .flagship .z-heading a {
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  .style-card .frame small {
+    font-size: 10px;
+    left: 4px;
+    padding: 4px;
+  }
+  .style-card .frame .wish {
+    right: 4px;
+    top: 4px;
+    padding: 7px;
+  }
+  .brand-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .brand-shelf a {
+    min-height: 110px;
+    padding: 18px;
+    font-size: 19px;
+  }
+}
+.filter-panel > button {
+  display: none;
+}
+@media (max-width: 700px) {
+  .filter-panel > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #d9d9d9;
+    color: #641027;
+    font-weight: 650;
+    font-size: 14px;
+  }
+  .filter-panel > button svg:last-child {
+    margin-left: auto;
+  }
+  .filter-panel > button[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .filter-panel > button[aria-expanded="false"] + div {
+    display: none;
   }
 }

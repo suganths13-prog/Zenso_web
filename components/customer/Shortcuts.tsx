@@ -1,13 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
-import Link from "next/link";
-const edits = [
-  ["New in", "/products?edit=new"],
-  ["Best sellers", "/products?edit=best"],
-  ["All styles", "/products"],
-  ["Lookbook", "/lookbook"],
-];
+
 export default function Shortcuts({ children }: { children: React.ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   function go(d: number) {
@@ -25,11 +19,6 @@ export default function Shortcuts({ children }: { children: React.ReactNode }) {
         <ChevronLeft />
       </button>
       <div className="shortcut-items" ref={row}>
-        {edits.map(([label, href]) => (
-          <Link prefetch={false} key={label} href={href} className="metal-tile">
-            <span>{label}</span>
-          </Link>
-        ))}
         {children}
       </div>
       <button aria-label="More categories" onClick={() => go(1)}>

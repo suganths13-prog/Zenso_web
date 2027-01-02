@@ -12,7 +12,7 @@ import {
   taggedLook,
 } from "@/components/customer/rail/collection";
 import { storefront } from "@/lib/shop/read";
-import { price, type Params } from "@/lib/shop/filter";
+import { price, inDepartment, type Params } from "@/lib/shop/filter";
 export default async function Page({
   params,
   searchParams,
@@ -29,7 +29,11 @@ export default async function Page({
   const category = categories.find((c) => c.is_active && c.slug === slug);
   if (!category) notFound();
   const items = products.filter(
-    (p) => p.category_id === category.id && p.is_active,
+    (p) =>
+      inDepartment(
+        slug,
+        categories.find((c) => c.id === p.category_id)?.slug ?? "",
+      ) && p.is_active,
   );
   const styles = railFor(items, slug);
   const matches = looks.map((_, i) => {

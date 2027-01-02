@@ -81,6 +81,9 @@ export const product = base
   })
   .superRefine((p, c) => {
     const fail = (message: string) => c.addIssue({ code: "custom", message });
+    const brands = p.tags.filter((t) => /^brand:/i.test(t));
+    if (brands.length > 1 || brands.some((t) => !t.slice(6).trim()))
+      fail("Enter one brand name.");
     if (p.slug === "new") fail("Choose a different slug.");
     if ((p.sale_price ?? 0) > p.base_price)
       fail("Sale price cannot exceed base price.");

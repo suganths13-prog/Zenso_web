@@ -78,3 +78,79 @@ test("search matches category, tags and variant SKU", () => {
   assert.equal(rows({ q: "group WoVen V-1" }), "a");
   assert.equal(rows({ q: "unknown" }), "");
 });
+
+import {
+  brandOf,
+  brandsOf,
+  clothing,
+  recent,
+  onSale,
+} from "../lib/shop/filter.ts";
+const shirt = {
+  ...a,
+  tags: ["look:formal", "brand:North Hill"],
+  material: "60% Cotton / 40% Linen",
+  fit: "Slim Fit",
+  sale_price: 7,
+};
+const find = (params) =>
+  filter({ ...catalog, products: [shirt] }, params).length;
+test("combine brand, material, fit, price, size, colour and category on one available variant", () => {
+  const criteria = {
+    brand: "north hill",
+    material: "Linen",
+    fit: "Slim",
+    size: "M",
+    colour: "Red",
+    min: "12",
+    max: "12",
+    category: "cat",
+  };
+  assert.equal(find(criteria), 1);
+  for (const [key, value] of Object.entries({
+    brand: "other",
+    material: "Denim",
+    fit: "Relaxed",
+    size: "L",
+    colour: "Blue",
+    max: "11",
+    category: "shirts",
+  }))
+    assert.equal(find({ ...criteria, [key]: value }), 0);
+  assert.equal(find({}), 1);
+});
+test("brand lookup, case folding, sale eligibility and recency", () => {
+  assert.equal(find({ q: "hill group A-1", edit: "sale" }), 1);
+  assert.equal(brandOf(a), "ZENSO");
+  assert.equal(brandsOf([shirt, { tags: ["brand:NORTH HILL"] }]).length, 1);
+  assert.equal(onSale({ ...shirt, sale_price: 10 }), false);
+  assert.equal(rows({ edit: "sale" }), "b");
+  assert.equal(recent(shirt, Date.parse("2025-01-12")), true);
+  assert.equal(
+    recent({ ...shirt, new_arrival: false }, Date.parse("2026-01-12")),
+    false,
+  );
+});
+test("clothing menu maps existing slugs and groups trouser cuts", () => {
+  assert.deepEqual(
+    clothing([{ slug: "polo-t-shirts", name: "Polo T-Shirts" }])[0].name,
+    "Polos",
+  );
+  assert.equal(
+    filter(
+      {
+        categories: [
+          {
+            id: "c",
+            slug: "formal-pants",
+            name: "Formal Pants",
+            is_active: true,
+          },
+        ],
+        products: [a],
+      },
+      { category: "trousers" },
+    ).length,
+    1,
+  );
+});
