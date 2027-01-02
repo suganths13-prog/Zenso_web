@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { encodeGuest, parseGuest, type Line } from "./basket";
 import type { createClient } from "@/lib/supabase/server";
-const name = "zenso-bag";
+const name = process.env.ZENSO_DEMO_PORT ? "zenso-demo-bag" : "zenso-bag";
 export async function guest() {
   return parseGuest((await cookies()).get(name)?.value);
 }
@@ -15,7 +15,9 @@ export async function saveGuest(items: Line[]) {
   jar.set(name, encodeGuest(items), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.APP_URL?.startsWith("https://") ?? false,
+    secure: process.env.ZENSO_DEMO_PORT
+      ? false
+      : (process.env.APP_URL?.startsWith("https://") ?? false),
     path: "/",
     maxAge: 2592000,
   });

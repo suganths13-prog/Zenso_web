@@ -42,15 +42,17 @@ function useShop() {
   };
 }
 export function Shopping({
+  demo = false,
   session,
   children,
 }: {
+  demo?: boolean;
   session: Promise<Session>;
   children: React.ReactNode;
 }) {
   const [ids, set] = useState<string[]>([]);
   const [warning, warn] = useState("");
-  const key = "zenso:wishlist";
+  const key = demo ? "zenso:demo:wishlist" : "zenso:wishlist";
   useEffect(() => {
     function load() {
       try {
@@ -63,7 +65,7 @@ export function Shopping({
     load();
     window.addEventListener("storage", load);
     return () => window.removeEventListener("storage", load);
-  }, []);
+  }, [key]);
   const [saving, startSave] = useTransition();
   function toggle(id: string, { customer, wishes }: Session) {
     if (customer) {

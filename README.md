@@ -1,4 +1,29 @@
-# ZENSO · Part 4
+# ZENSO · Menswear
+
+## Run the sample shop on your computer
+
+Use Node 22.13+ or 24 LTS. From the directory containing package.json run:
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+Open http://127.0.0.1:3000. The demo ribbon identifies a local, read-only catalogue with four collections, eight sample garments, 48 size variants, two sample brands and illustrative rankings. Try filtering Shirts by Linen, open Stone Camp Shirt, choose M and add it to the bag. XXL is intentionally unavailable. The guest wishlist and bag use separate demo storage. Accounts, subscriptions, real orders and payments are disabled. No fixtures are written to Supabase.
+
+Stop with Ctrl+C. For the actual store, configure the existing Supabase credentials in .env.local before building, rebuild after public configuration changes and run `npm start`. Do not set ZENSO_DEMO_PORT yourself. Production and demo commands use the same Next.js build. Only the demo command starts the loopback fixture service.
+
+## Repeat the load test
+
+After building, run `npm run test:load`. It starts an isolated local demo, checks for the demo banner and product content, then sends 1,000 simultaneous homepage requests and another 1,000 requests distributed across seven browsing URLs. It checks responses and reports request timing in milliseconds. Run `npm run test:load -- --baseline --home-only` to compare the homepage without the Node server optimizations. The runner has no remote target setting.
+
+The Node server started by `npm start` shares simultaneous requests for identical public HTML only, for up to one additional second after rendering. The shared render uses a clean loopback request. Account, bag, wishlist, checkout, admin, staff, search queries, signed-in sessions, cookies, server actions and React navigation requests skip HTML sharing. Common bundled assets are preloaded within a memory budget. Restart after changing assets. These optimizations require the provided Node entry point. Development mode, direct `next start` and hosting adapters that bypass it have different performance.
+
+The test does not establish capacity for the deployed host, external networks, live database, authenticated traffic or purchases. Use an authorized staging environment with representative data before planning a large launch.
+
+---
+
 
 The Next.js App Router storefront, staff area and admin area now use Supabase Auth and PostgreSQL. The admin overview, products, categories, inventory, clothing rack and storefront use live catalog data. Order queues, staff activity and paid-order summaries use real Supabase records. The account page, staff profile and admin team directory use live profiles. Access changes on the team page affect real accounts.
 

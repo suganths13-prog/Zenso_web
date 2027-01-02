@@ -51,6 +51,8 @@ export async function authenticate(
   _state: string,
   form: FormData,
 ) {
+  if (process.env.ZENSO_DEMO_PORT)
+    return "Account access is disabled in demo mode.";
   const parsed = z
     .enum(["customer", "admin", "staff", "register", "forgot", "reset"])
     .safeParse(mode);

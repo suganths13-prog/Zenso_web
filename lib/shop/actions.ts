@@ -5,6 +5,8 @@ import { checkRole } from "@/lib/auth/check-role";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 export async function subscribe(_: string, form: FormData) {
+  if (process.env.ZENSO_DEMO_PORT)
+    return "Subscriptions are disabled in demo mode.";
   const email = z
     .email()
     .max(254)

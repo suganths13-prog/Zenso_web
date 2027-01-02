@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start",
-    "check": "tsc --noEmit"
+    "start": "node scripts/server.mjs",
+    "check": "tsc --noEmit",
+    "demo": "node scripts/server.mjs --demo",
+    "test:load": "node scripts/load-test.mjs"
   },
   "keywords": [],
   "author": "",

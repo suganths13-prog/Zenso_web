@@ -40,7 +40,16 @@ export default function Shop({ children }: { children: React.ReactNode }) {
     active: products.map((p) => p.id),
   }));
   return (
-    <Shopping session={session}>
+    <Shopping demo={!!process.env.ZENSO_DEMO_PORT} session={session}>
+      {process.env.ZENSO_DEMO_PORT && (
+        <p
+          className="bg-black text-white text-center px-4 py-2 text-xs"
+          role="note"
+        >
+          Demo store · Sample products, prices and rankings · Guest browsing
+          only. Sign-in, subscriptions and checkout are disabled.
+        </p>
+      )}
       <Navbar
         groups={groups}
         filters={<FilterPanel options={options} />}
